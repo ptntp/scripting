@@ -9,6 +9,7 @@
 | [`f1-widget/`](f1-widget/) | F1 小工具：下一節倒數、賽道路線圖、比賽週末賽程與天氣、積分榜、正賽結果（主畫面＋鎖定畫面） |
 | [`BahaCheck/`](BahaCheck/) | Baha Check：巴哈姆特每日自動簽到，並自動執行公會簽到、動畫瘋答題、廣告雙倍。小型顯示簽到狀態與連續天數，中型另外顯示其他三項 |
 | [`ControlDCheck/`](ControlDCheck/) | ControlD Check：Control D 封鎖比例與查詢統計、端點在線狀態、最常被擋的網域，並檢查這支 iPhone 的 DNS 是否走 Control D（主畫面小／中／大＋鎖定畫面） |
+| [`userscripts/`](userscripts/) | 瀏覽器 userscript（Tampermonkey）：X 追蹤狀態標記，在貼文頭像上標示你是否追蹤對方 |
 | [`IPCheck/`](IPCheck/) | 網路診斷雷達：出口 IP、純淨度、國際／台灣延遲、HTTP/3、串流與 AI 解鎖檢測、Surge 節點與策略，附小／中／大型小工具；另有 IP 詳細檢測頁（多來源位置對照、風險評分、WebRTC 洩漏檢查） |
 
 ## 在 iPhone 上安裝（自動同步）
@@ -51,6 +52,18 @@ https://raw.githubusercontent.com/ptntp/scripting/main/IPCheck/surge/ipcheck-rad
 3. 在主畫面或鎖定畫面加入 Scripting 的小工具並選 ControlD Check。小工具參數可填 `today`、`24h`、`7d`、`30d` 指定統計區間，留空就跟隨 App 裡的設定。
 4. 右上角盾牌是這支 iPhone 的 DNS 路徑：綠色代表有走 Control D，橘色代表沒走（用 `verify.controld.com` 判斷，這個網域只有經過 Control D 的 DNS 才解析得到）。開著 Surge 等 VPN 時，結果反映的是 VPN 實際使用的 DNS。
 5. 統計需要端點有開啟分析紀錄（Analytics）；全部端點都沒開時，App 會提示。
+
+## X 追蹤狀態標記（Tampermonkey）
+
+電腦瀏覽器裝好 Tampermonkey 後，打開下面的網址，Tampermonkey 會跳出安裝頁面，按「安裝」即可：
+
+```
+https://raw.githubusercontent.com/ptntp/scripting/main/userscripts/x-follow-badge.user.js
+```
+
+之後 repo 裡的腳本更新並提高 `@version`，Tampermonkey 會依「檢查更新」的間隔自動更新。
+
+頭像標示：綠框＋✓ 已追蹤、綠框＋⇄ 互追、藍色＋ 對方追蹤你、紅色 ✕ 未追蹤。可在腳本開頭的 `CONFIG` 調整（例如關掉未追蹤的紅 ✕）。追蹤關係直接讀取 X 網頁本來就會載入的資料，不額外呼叫 API，也不會傳到外部。
 
 ## 致謝
 
