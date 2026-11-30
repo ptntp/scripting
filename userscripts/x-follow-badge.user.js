@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         X 追蹤狀態標記
 // @namespace    x-follow-badge
-// @version      1.1.0
+// @version      1.2.0
 // @description  在 x.com 貼文頭像上標示你是否追蹤對方（互追／已追蹤／追蹤你／未追蹤）
 // @match        https://x.com/*
 // @match        https://twitter.com/*
@@ -191,8 +191,13 @@
   // ===== 畫面標記 =====
   const HANDLE_RE = /^@([A-Za-z0-9_]{1,15})$/;
 
+  const PROFILE_LINK_SEL = [
+    'a[data-testid="AppTabBar_Profile_Link"]',
+    ...['個人資料', '個人檔案', '个人资料', 'Profile', 'プロフィール'].map((t) => `nav a[aria-label="${t}"]`),
+  ].join(',');
+
   function getSelfHandle() {
-    const a = document.querySelector('a[data-testid="AppTabBar_Profile_Link"]');
+    const a = document.querySelector(PROFILE_LINK_SEL);
     const href = a && a.getAttribute('href');
     return href ? href.replace(/^\//, '').toLowerCase() : null;
   }
@@ -222,11 +227,28 @@
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
-  function updateAvatar(article, state) {
-    const av = article.querySelector('[data-testid="Tweet-User-Avatar"]');
-    let mark = article.querySelector('.xfb-av');
-    if (!av || !state) { if (mark) mark.remove(); return; }
-    if (mark && mark.parentElement !== av) { mark.remove(); mark = null; }
+  // 找作者頭像的容器：舊版網頁用 data-testid，新版網頁（沒有 data-testid）用「連到 /帳號 的頭像圖片」
+  function findAvatarBox(article, handle) {
+    const old = article.querySelector('[data-testid="Tweet-User-Avatar"]');
+    if (old) return old;
+    const want = '/' + handle.toLowerCase();
+    const imgs = article.querySelectorAll('img[src*="/profile_images/"], img[src*="/default_profile_images/"]');
+    for (const img of imgs) {
+      const link = img.closest('a');
+      if (!link || !article.contains(link) || (link.getAttribute('href') || '').toLowerCase() !== want) continue;
+      const box = link.textContent.trim() ? img.parentElement : link.parentElement;
+      if (box) {
+        const pos = getComputedStyle(box).position;
+        if (!pos || pos === 'static') box.style.position = 'relative';
+      }
+      return box;
+    }
+    return null;
+  }
+
+  function updateAvatar(box, state) {
+    let mark = box.querySelector(':scope > .xfb-av');
+    if (!state) { if (mark) mark.remove(); return; }
     if (!mark) {
       mark = document.createElement('div');
       const ring = document.createElement('div');
@@ -238,7 +260,7 @@
       svg.appendChild(document.createElementNS(SVG_NS, 'path'));
       icon.appendChild(svg);
       mark.append(ring, icon);
-      av.appendChild(mark);
+      box.appendChild(mark);
     }
     if (mark.dataset.state !== state) {
       mark.dataset.state = state;
@@ -248,18 +270,21 @@
     }
   }
 
-  function updateLabel(article, found, state) {
-    let label = article.querySelector('.xfb-label');
-    if (!state) { if (label) label.remove(); return; }
+  function updateLabel(found, state) {
     const anchor = found.el.closest('a') || found.el;
-    if (!label) label = document.createElement('span');
+    const next = anchor.nextSibling;
+    let label = next && next.classList && next.classList.contains('xfb-label') ? next : null;
+    if (!state) { if (label) label.remove(); return; }
+    if (!label) {
+      label = document.createElement('span');
+      anchor.after(label);
+    }
     if (label.dataset.state !== state) {
       label.dataset.state = state;
       label.className = 'xfb-label xfb-s-' + state;
       label.textContent = LABELS[state].text;
       label.title = LABELS[state].title;
     }
-    if (anchor.nextSibling !== label) anchor.after(label);
   }
 
   function render() {
@@ -268,13 +293,28 @@
     if (document.body) {
       document.documentElement.style.setProperty('--xfb-bg', getComputedStyle(document.body).backgroundColor);
     }
+    // 新版網頁的轉推／引用是 article 包 article，同一個頭像只處理一次
+    const done = new Set();
     document.querySelectorAll('article').forEach((article) => {
       const found = findAuthorHandle(article);
-      const key = found && found.handle.toLowerCase();
-      let state = found && key !== self ? getState(relations.get(key)) : null;
+      if (!found) {
+        article.querySelectorAll('.xfb-av, .xfb-label').forEach((m) => {
+          if (m.closest('article') === article) m.remove();
+        });
+        return;
+      }
+      const key = found.handle.toLowerCase();
+      let state = key !== self ? getState(relations.get(key)) : null;
       if (state === 'none' && !CONFIG.showUnfollowed) state = null;
-      updateAvatar(article, state);
-      updateLabel(article, found, CONFIG.showInlineLabel ? state : null);
+      const box = findAvatarBox(article, found.handle);
+      if (box && !done.has(box)) {
+        done.add(box);
+        updateAvatar(box, state);
+      }
+      if (!done.has(found.el)) {
+        done.add(found.el);
+        updateLabel(found, CONFIG.showInlineLabel ? state : null);
+      }
     });
   }
 
