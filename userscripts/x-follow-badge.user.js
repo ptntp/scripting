@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         X 追蹤狀態標記
 // @namespace    x-follow-badge
-// @version      1.2.0
+// @version      1.2.1
 // @description  在 x.com 貼文頭像上標示你是否追蹤對方（互追／已追蹤／追蹤你／未追蹤）
 // @match        https://x.com/*
 // @match        https://twitter.com/*
@@ -41,11 +41,11 @@
 
   const CSS = `
     .xfb-av{position:absolute;inset:0;pointer-events:none;z-index:2}
-    .xfb-ring{position:absolute;inset:-3px;border-radius:50%;border:2.5px solid #00ba7c;display:none}
+    .xfb-ring{position:absolute;inset:-8%;border-radius:50%;border:2px solid #00ba7c;display:none}
     .xfb-ring-on .xfb-ring{display:block}
-    .xfb-icon{position:absolute;right:-6px;bottom:-6px;width:20px;height:20px;border-radius:50%;
+    .xfb-icon{position:absolute;right:-15%;bottom:-15%;width:50%;height:50%;border-radius:50%;
       box-sizing:border-box;border:2px solid var(--xfb-bg,#000);display:flex;align-items:center;justify-content:center}
-    .xfb-icon svg{width:13px;height:13px;fill:#fff}
+    .xfb-icon svg{width:70%;height:70%;fill:#fff}
     .xfb-av.xfb-s-mutual .xfb-icon,.xfb-av.xfb-s-following .xfb-icon{background:#00ba7c}
     .xfb-av.xfb-s-followsYou .xfb-icon{background:#1d9bf0}
     .xfb-av.xfb-s-none .xfb-icon{background:#f4212e}
@@ -227,6 +227,24 @@
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
+  // 圖示要放在「跟頭像一樣大」的容器裡，否則外框會被撐成整排標題列那麼寬（例如引用貼文的小頭像）
+  function pickAvatarBox(img, link) {
+    const wrap = img.closest('.x-avatar') || img.parentElement;
+    const r = wrap.getBoundingClientRect();
+    const same = (el) => {
+      if (!el || el === document.body) return false;
+      const b = el.getBoundingClientRect();
+      return Math.abs(b.width - r.width) <= 4 && Math.abs(b.height - r.height) <= 4;
+    };
+    const candidates = [];
+    if (link && !link.textContent.trim()) candidates.push(link, link.parentElement);
+    else candidates.push(wrap.parentElement);
+    for (const el of candidates) {
+      if (el && el !== wrap && same(el) && getComputedStyle(el).display !== 'inline') return el;
+    }
+    return link && !link.textContent.trim() ? link.parentElement : wrap.parentElement;
+  }
+
   // 找作者頭像的容器：舊版網頁用 data-testid，新版網頁（沒有 data-testid）用「連到 /帳號 的頭像圖片」
   function findAvatarBox(article, handle) {
     const old = article.querySelector('[data-testid="Tweet-User-Avatar"]');
@@ -236,7 +254,7 @@
     for (const img of imgs) {
       const link = img.closest('a');
       if (!link || !article.contains(link) || (link.getAttribute('href') || '').toLowerCase() !== want) continue;
-      const box = link.textContent.trim() ? img.parentElement : link.parentElement;
+      const box = pickAvatarBox(img, link);
       if (box) {
         const pos = getComputedStyle(box).position;
         if (!pos || pos === 'static') box.style.position = 'relative';
