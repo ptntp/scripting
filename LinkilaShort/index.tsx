@@ -1,4 +1,4 @@
-// App 頁面：設定 API 金鑰（只存在本機 Keychain）、選短網址網域與選項，
+// App 頁面：設定 API 金鑰（只存在本機 Keychain）、勾選分享時可選的網域與其他選項，
 // 手動縮短網址，查看最近建立的短網址（點一下拷貝）。
 // 平常從 Safari 等 App 的「分享」使用，入口在 intent.tsx。
 import {
@@ -24,6 +24,7 @@ import {
   clearAll,
   clearHistory,
   displayURL,
+  domainChoices,
   extractFirstURL,
   fmtTime,
   getCachedDomains,
@@ -36,6 +37,7 @@ import {
   saveKey,
   saveSettings,
   shorten,
+  toggleDomain,
 } from "./src/linkila"
 
 const GREEN = "#2EB872"
@@ -68,6 +70,7 @@ function App() {
   const [key, setKey] = useState("")
   const [url, setUrl] = useState("")
   const [slug, setSlug] = useState("")
+  const [manualDomain, setManualDomain] = useState("")
   const [busy, setBusy] = useState("")
   const [notice, setNotice] = useState("")
   const [error, setError] = useState("")
@@ -114,7 +117,7 @@ function App() {
     setError("")
     setNotice("")
     try {
-      const result = await shorten(url.trim(), { slug: s })
+      const result = await shorten(url.trim(), { slug: s, domain: chosenDomain, settings })
       await Pasteboard.setString(result.shortUrl)
       setHistory(getHistory())
       setUrl("")
@@ -159,8 +162,9 @@ function App() {
   }
 
   const now = Date.now()
-  const auto = autoDomain(domains)
-  const domainLabel = (name: string) => name || "Linkila 預設網域"
+  const auto = autoDomain(domains) || "Linkila 預設網域"
+  const choices = domainChoices(settings, domains)
+  const chosenDomain = choices.includes(manualDomain) ? manualDomain : choices[0] ?? ""
   const footer = [error, notice].filter(Boolean).join("\n")
 
   return (
@@ -178,6 +182,17 @@ function App() {
             autocorrectionDisabled textInputAutocapitalization="never" />
           <TextField title="自訂短碼" prompt="選填，留空隨機產生" value={slug} onChanged={setSlug}
             autocorrectionDisabled textInputAutocapitalization="never" />
+          {choices.length > 1
+            ? choices.map((name) => (
+                <Button
+                  key={`use-${name}`}
+                  title={`用 ${name}`}
+                  systemImage={name === chosenDomain ? "largecircle.fill.circle" : "circle"}
+                  disabled={!!busy}
+                  action={() => setManualDomain(name)}
+                />
+              ))
+            : null}
           <Button title="從剪貼簿貼上" systemImage="doc.on.clipboard" disabled={!!busy} action={pasteFromClipboard} />
           <Button
             title={busy === "create" ? "建立中…" : "縮短並拷貝"}
@@ -198,22 +213,35 @@ function App() {
         </Section>
 
         <Section
-          header={<Text>短網址網域</Text>}
-          footer={<Text>「自動」會優先使用你驗證過的自訂網域，沒有的話用 Linkila 預設網域。</Text>}
+          header={<Text>分享時可選的網域</Text>}
+          footer={
+            <Text>
+              {`勾 2 個以上，分享時會跳選單讓你挑；只勾 1 個就直接用；都不勾就自動選（目前是 ${auto}）。選單依這裡的順序排列，自訂網域在前。`}
+            </Text>
+          }
         >
-          <Button
-            title={`自動（${domainLabel(auto)}）`}
-            systemImage={settings.domain === null ? "checkmark.circle.fill" : "circle"}
-            action={() => update({ domain: null })}
-          />
-          {domains.map((d) => (
-            <Button
-              key={d.name}
-              title={`${d.name}${d.builtIn ? "（內建）" : ""}${d.verified ? "" : "（未驗證）"}`}
-              systemImage={settings.domain === d.name ? "checkmark.circle.fill" : "circle"}
-              action={() => update({ domain: d.name })}
-            />
-          ))}
+          {domains.length
+            ? domains.map((d) => (
+                <Button
+                  key={d.name}
+                  title={`${d.name}${d.builtIn ? "（內建）" : ""}${d.verified ? "" : "（未驗證）"}`}
+                  systemImage={settings.domains.includes(d.name) ? "checkmark.square.fill" : "square"}
+                  action={() => update({ domains: toggleDomain(settings.domains, d.name) })}
+                />
+              ))
+            : <Text foregroundStyle="secondaryLabel">{configured ? "還沒讀到網域，按下方重新讀取" : "貼上 API 金鑰後會自動讀取"}</Text>}
+          {domains.length
+            ? settings.domains
+                .filter((name) => !domains.some((d) => d.name === name))
+                .map((name) => (
+                  <Button
+                    key={`gone-${name}`}
+                    title={`${name}（帳號裡找不到，點一下取消勾選）`}
+                    systemImage="checkmark.square.fill"
+                    action={() => update({ domains: toggleDomain(settings.domains, name) })}
+                  />
+                ))
+            : null}
           <Button
             title={busy === "domains" ? "讀取中…" : "重新讀取網域"}
             systemImage="arrow.clockwise"
