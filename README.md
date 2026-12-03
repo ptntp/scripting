@@ -62,7 +62,7 @@ https://raw.githubusercontent.com/ptntp/scripting/main/IPCheck/surge/ipcheck-rad
 3. 在 Scripting 編輯器點上方的腳本名稱，打開 Intent 設定（Intent Settings），勾選 **URL** 與 **Text**，Linkila Short 才會出現在分享表單。
 4. 看網頁時按「分享」→ Scripting → Linkila Short：短網址會自動拷貝到剪貼簿，並跳通知顯示短網址與網頁標題。沒有分享內容時會改讀剪貼簿裡的網址。
 5. 網域：在「分享時可選的網域」勾 2 個以上，分享時會跳選單讓你挑；只勾 1 個就直接用；都不勾就自動選（優先用驗證過的自訂網域）。
-6. 選項：縮短前去除追蹤碼（沿用 CleanURL 的規則，`#` 之後的內容會保留）、抓網頁標題當連結標題、分享時詢問自訂短碼。App 頁面也能手動縮短網址，並列出最近 30 筆短網址，點一下拷貝。
+6. 選項：縮短前清理網址（沿用 CleanURL：先還原 Facebook／Threads 的分享連結，再移除 utm_、fbclid、si 等追蹤參數；`#` 之後的內容會保留）、抓網頁標題當連結標題、分享時詢問自訂短碼。App 頁面也能手動縮短網址，並列出最近 30 筆短網址，點一下拷貝。
 7. 也可以在捷徑裡加入 Scripting 的執行腳本動作並選 Linkila Short，把網址當輸入，短網址會以文字回傳。
 
 ## X 追蹤狀態標記（Tampermonkey）

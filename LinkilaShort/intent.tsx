@@ -2,7 +2,7 @@
 // 輸入順序：分享的網址 → 分享的文字 → 捷徑參數 → 剪貼簿（前面都沒有才讀剪貼簿，避免每次跳貼上提示）。
 // 設定裡勾了 2 個以上網域時，先跳選單選網域；結果也會回傳給捷徑（文字）。
 import { Intent, Script } from "scripting"
-import { displayURL, domainChoices, getSettings, messageOf, normalizeSlug, pickInputURL, shorten } from "./src/linkila"
+import { cleanSummary, displayURL, domainChoices, getSettings, messageOf, normalizeSlug, pickInputURL, shorten } from "./src/linkila"
 
 async function notify(title: string, body: string) {
   try { await Notification.schedule({ title, body }) } catch (_) {}
@@ -75,7 +75,8 @@ async function run() {
     const result = await shorten(input, { slug, domain, settings })
     await Pasteboard.setString(result.shortUrl)
     const detail = result.title || displayURL(result.target)
-    const cleaned = result.removed > 0 ? `（已去除 ${result.removed} 個追蹤參數）` : ""
+    const summary = cleanSummary(result)
+    const cleaned = summary ? `（${summary}）` : ""
     await notify("短網址已拷貝", `${displayURL(result.shortUrl)}\n${detail}${cleaned}`)
     Script.exit(Intent.text(result.shortUrl))
   } catch (error) {

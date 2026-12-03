@@ -46,7 +46,7 @@ beforeEach(() => {
   }
   realFetch = globalThis.fetch
   globalThis.fetch = async (url, init = {}) => {
-    calls.push({ url, method: init.method ?? "GET", headers: init.headers ?? {}, body: init.body })
+    calls.push({ url, method: init.method ?? "GET", headers: init.headers ?? {}, body: init.body, redirect: init.redirect })
     for (const [match, handler] of routes) {
       if (typeof match === "string" ? url.includes(match) : match.test(url)) return handler(url, init)
     }
@@ -126,6 +126,84 @@ test("拆開 l.facebook.com 外連，story.php 改成貼文網址", () => {
     cl.tidyURL("https://m.facebook.com/story.php?story_fbid=555&id=100&mibextid=x").url,
     "https://www.facebook.com/100/posts/555",
   )
+})
+
+// ── 連網還原分享連結（同 CleanURL）──
+
+const redirect = (location) => ({ status: 302, headers: { Location: location }, url: "", text: async () => "" })
+const landed = (url) => ({ status: 200, headers: {}, url, text: async () => "" })
+
+test("Facebook /share/ 連結：讀 302 的 Location，不跟隨轉址，再轉成貼文網址並去追蹤碼", async () => {
+  routes.push(["facebook.com/share/p/AbC", () => redirect("https://www.facebook.com/story.php?story_fbid=555&id=100&mibextid=wwXIfr")])
+  const r = await cl.cleanForShortening("https://www.facebook.com/share/p/AbC/?mibextid=wwXIfr")
+  assert.equal(r.url, "https://www.facebook.com/100/posts/555")
+  assert.equal(r.resolved, true)
+  assert.equal(calls[0].method, "HEAD")
+  assert.equal(calls[0].redirect, "manual")
+})
+
+test("Threads /share/ 連結還原成貼文網址，去掉 xmt／slof", async () => {
+  routes.push(["threads.com/share/", () => redirect("https://www.threads.com/@someone/post/DAbc123?xmt=AQF0&slof=1")])
+  const r = await cl.cleanForShortening("https://www.threads.com/share/xYz9")
+  assert.equal(r.url, "https://www.threads.com/@someone/post/DAbc123")
+  assert.equal(r.removed, 2)
+  assert.equal(r.resolved, true)
+})
+
+test("Threads 轉到登入頁不算還原，保留原本的分享連結", async () => {
+  routes.push(["threads.com/share/", () => redirect("https://www.threads.com/login?next=%2Fshare%2FxYz9")])
+  const r = await cl.cleanForShortening("https://www.threads.com/share/xYz9")
+  assert.equal(r.url, "https://www.threads.com/share/xYz9")
+  assert.equal(r.resolved, false)
+  assert.equal(calls.length, 2, "HEAD 和 GET 都試過")
+})
+
+test("平台跟隨了轉址時改用最終網址；落到 Facebook 登入頁就從 next 取回", async () => {
+  const next = encodeURIComponent("https://www.facebook.com/someone/posts/9?mibextid=z")
+  routes.push(["fb.watch", () => landed(`https://m.facebook.com/login/?next=${next}`)])
+  const r = await cl.cleanForShortening("https://fb.watch/abc123/")
+  assert.equal(r.url, "https://www.facebook.com/someone/posts/9")
+  assert.equal(r.resolved, true)
+})
+
+test("HEAD 沒有轉址時改用 GET", async () => {
+  routes.push(["threads.com/share/", (_, init) =>
+    init.method === "HEAD" ? landed("https://www.threads.com/share/xYz9") : redirect("/@someone/post/Q1?xmt=1")])
+  const r = await cl.cleanForShortening("https://www.threads.com/share/xYz9")
+  assert.equal(r.url, "https://www.threads.com/@someone/post/Q1")
+})
+
+test("連不上網時用本機清理的結果；一般網址不連網", async () => {
+  routes.push(["facebook.com/share/", () => { throw new Error("offline") }])
+  const r = await cl.cleanForShortening("https://www.facebook.com/share/v/Zz/?mibextid=a&utm_source=x")
+  assert.equal(r.url, "https://www.facebook.com/share/v/Zz/")
+  assert.equal(r.resolved, false)
+  calls.length = 0
+  const plain = await cl.cleanForShortening("https://example.com/a?utm_source=x#top")
+  assert.equal(plain.url, "https://example.com/a#top")
+  assert.equal(calls.length, 0)
+  const off = await cl.cleanForShortening("https://www.threads.com/share/xYz9?xmt=1", { network: false })
+  assert.equal(off.url, "https://www.threads.com/share/xYz9")
+  assert.equal(calls.length, 0)
+})
+
+test("清理摘要文字", () => {
+  assert.equal(lk.cleanSummary({ removed: 0, resolved: false }), "")
+  assert.equal(lk.cleanSummary({ removed: 2, resolved: false }), "已去除 2 個追蹤參數")
+  assert.equal(lk.cleanSummary({ removed: 0, resolved: true }), "已還原分享連結")
+  assert.equal(lk.cleanSummary({ removed: 2, resolved: true }), "已還原分享連結、去除 2 個追蹤參數")
+})
+
+test("完整流程：Threads 分享連結先還原、去追蹤碼，再建立短網址", async () => {
+  keychain.set("linkila_api_key", KEY)
+  routes.push(["threads.com/share/", () => redirect("https://www.threads.com/@someone/post/DAbc123?xmt=AQF0&slof=1")])
+  routes.push(["/quickGenerate", (_, init) => json(200, created(JSON.parse(init.body)))])
+  const settings = { domains: [], clean: true, fetchTitle: false, askSlug: false }
+  const r = await lk.shorten("https://www.threads.com/share/xYz9", { settings, now: NOW })
+  assert.equal(r.target, "https://www.threads.com/@someone/post/DAbc123")
+  assert.equal(r.resolved, true)
+  assert.equal(r.removed, 2)
+  assert.equal(JSON.parse(calls.at(-1).body).targetURL, "https://www.threads.com/@someone/post/DAbc123")
 })
 
 // ── 輸入與格式 ──
