@@ -21,6 +21,7 @@ import {
 import type { Domain, Settings, ShortLink } from "./src/linkila"
 import {
   autoDomain,
+  cleanSummary,
   clearAll,
   clearHistory,
   displayURL,
@@ -122,7 +123,8 @@ function App() {
       setHistory(getHistory())
       setUrl("")
       setSlug("")
-      const cleaned = result.removed > 0 ? `，已去除 ${result.removed} 個追蹤參數` : ""
+      const summary = cleanSummary(result)
+      const cleaned = summary ? `，${summary}` : ""
       setNotice(`已建立並拷貝 ${displayURL(result.shortUrl)}${cleaned}`)
     } catch (e) {
       setError(messageOf(e))
@@ -252,9 +254,9 @@ function App() {
 
         <Section
           header={<Text>選項</Text>}
-          footer={<Text>去除追蹤碼沿用 CleanURL 的規則（utm_、fbclid、si 等），# 之後的內容會保留。網頁標題抓不到時一樣會建立短網址。</Text>}
+          footer={<Text>去除追蹤碼沿用 CleanURL：先還原 Facebook／Threads 的分享連結（需要連網），再移除 utm_、fbclid、si 等參數；# 之後的內容會保留。網頁標題抓不到時一樣會建立短網址。</Text>}
         >
-          <Toggle title="縮短前去除追蹤碼" value={settings.clean} onChanged={(v) => update({ clean: v })} />
+          <Toggle title="縮短前清理網址（去除追蹤碼）" value={settings.clean} onChanged={(v) => update({ clean: v })} />
           <Toggle title="抓網頁標題當連結標題" value={settings.fetchTitle} onChanged={(v) => update({ fetchTitle: v })} />
           <Toggle title="分享時詢問自訂短碼" value={settings.askSlug} onChanged={(v) => update({ askSlug: v })} />
         </Section>

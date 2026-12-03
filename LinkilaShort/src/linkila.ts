@@ -7,7 +7,7 @@
 // - GET /domains：帳號可用的網域（內建＋自訂），以 cursor 分頁
 // - 驗證：Authorization: Bearer <API 金鑰>
 
-import { tidyURL } from "./clean"
+import { cleanForShortening } from "./clean"
 
 declare const Keychain: {
   get(key: string, options?: unknown): string | null
@@ -449,9 +449,22 @@ export async function createShortLink(
 export interface ShortenResult extends ShortLink {
   /** 縮短前移除的追蹤參數數量 */
   removed: number
+  /** 縮短前把 Facebook／Threads 分享連結還原成原始網址 */
+  resolved: boolean
 }
 
-/** 完整流程：檢查 → 去追蹤碼 → 抓標題 → 建立短網址 → 寫入紀錄。沒指定 domain 就用第一個可選網域。 */
+/** 通知與 App 頁面用：「已還原分享連結、去除 2 個追蹤參數」，沒有清理回傳空字串。 */
+export function cleanSummary(result: { removed: number; resolved: boolean }): string {
+  const parts: string[] = []
+  if (result.resolved) parts.push("已還原分享連結")
+  if (result.removed > 0) parts.push(`${parts.length ? "" : "已"}去除 ${result.removed} 個追蹤參數`)
+  return parts.join("、")
+}
+
+/**
+ * 完整流程：檢查 → 清理網址（同 CleanURL：還原分享連結、去追蹤碼）→ 抓標題 → 建立短網址 → 寫入紀錄。
+ * 沒指定 domain 就用第一個可選網域。
+ */
 export async function shorten(
   rawURL: string,
   opts: { slug?: string; domain?: string; settings?: Settings; now?: number } = {},
@@ -464,11 +477,13 @@ export async function shorten(
 
   let target = raw
   let removed = 0
+  let resolved = false
   if (settings.clean) {
-    const cleaned = tidyURL(raw)
+    const cleaned = await cleanForShortening(raw)
     if (isWebURL(cleaned.url)) {
       target = cleaned.url
       removed = cleaned.removed
+      resolved = cleaned.resolved
     }
   }
   const title = settings.fetchTitle ? await fetchPageTitle(target) : ""
@@ -478,7 +493,7 @@ export async function shorten(
     opts.now,
   )
   addHistory(link)
-  return { ...link, removed }
+  return { ...link, removed, resolved }
 }
 
 // ── 紀錄 ─────────────────────────────────────────────────────

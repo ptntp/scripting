@@ -1,6 +1,6 @@
 // 縮短前先去除追蹤碼：移植自 Scriptable 的 CleanURL（TrackingParamRules／URLNormalizer.clean／resolveLocally）。
-// 只做本機處理，不連網：Facebook 的 /share/ 短網址與 Threads 的 /share/ 網址會原樣保留，
-// 縮短後一樣能用，只是不會先還原成貼文網址。
+// Facebook 的 /share/、fb.watch 與 Threads 的 /share/ 分享連結，會像 CleanURL 一樣連網讀轉址還原成原始網址；
+// 和 CleanURL 不同的是 # 之後的內容會保留（縮短網址需要）。
 // 這個檔案不 import "scripting"，方便在 Node 直接測試。
 
 // ── 追蹤參數規則 ─────────────────────────────────────────────
@@ -142,13 +142,31 @@ export function cleanURL(
 const isRedirectHost = (h: string) => h === "l.facebook.com" || h === "lm.facebook.com"
 const isFacebookHost = (h: string) =>
   h === "facebook.com" || h.endsWith(".facebook.com") || h === "fb.com" || h.endsWith(".fb.com")
+const isFacebookWatchHost = (h: string) => h === "fb.watch" || h.endsWith(".fb.watch")
 
-/** 拆開 l.facebook.com 外連轉址、把 story.php／permalink.php 改成 /{作者}/posts/{貼文}；其他網址原樣回傳。 */
-export function resolveLocally(urlStr: string, depth = 0): string {
+function isShareLinkPath(path: string): boolean {
+  const p = path.toLowerCase()
+  if (!p.startsWith("/share/")) return false
+  return [...p.slice("/share/".length)].some((c) => c !== "/")
+}
+
+export interface LocalResolve {
+  url: string
+  /** 還需要連網讀轉址才能還原（/share/ 短網址、fb.watch、沒有 u 參數的外連） */
+  needsNetwork: boolean
+}
+
+/**
+ * 拆開 l.facebook.com 外連轉址、把 story.php／permalink.php 改成 /{作者}/posts/{貼文}。
+ * 連網還原時如果落到登入頁（/login?next=…），也從 next 取回原本的網址。其他網址原樣回傳。
+ */
+export function resolveLocally(urlStr: string, depth = 0): LocalResolve {
   const p = parseURL(urlStr)
-  if (!p) return urlStr
+  if (!p) return { url: urlStr, needsNetwork: false }
   const host = hostOf(p.authority).toLowerCase()
-  if (!host || !(isRedirectHost(host) || isFacebookHost(host))) return urlStr
+  if (!host || !(isRedirectHost(host) || isFacebookHost(host) || isFacebookWatchHost(host))) {
+    return { url: urlStr, needsNetwork: false }
+  }
 
   if (isRedirectHost(host)) {
     if (depth < 3) {
@@ -158,13 +176,21 @@ export function resolveLocally(urlStr: string, depth = 0): string {
         if (parseURL(inner)) return resolveLocally(inner, depth + 1)
       }
     }
-    return urlStr
+    return { url: urlStr, needsNetwork: true }
+  }
+  if (isFacebookWatchHost(host)) return { url: urlStr, needsNetwork: true }
+
+  const lowerPath = p.path.toLowerCase()
+  if (depth < 3 && (lowerPath.startsWith("/login") || lowerPath === "/checkpoint/")) {
+    const next = parseQuery(p.query).find((it) => it.name === "next")
+    const inner = next ? decodeParamValue(next.rawValue) : ""
+    const innerParsed = parseURL(inner)
+    if (innerParsed && isFacebookHost(hostOf(innerParsed.authority).toLowerCase())) return resolveLocally(inner, depth + 1)
   }
 
   p.scheme = "https"
   p.authority = "www.facebook.com"
 
-  const lowerPath = p.path.toLowerCase()
   if (lowerPath === "/story.php" || lowerPath === "/permalink.php") {
     const items = parseQuery(p.query)
     const authorID = items.find((it) => it.name === "id")
@@ -175,10 +201,134 @@ export function resolveLocally(urlStr: string, depth = 0): string {
       p.query = remaining.length ? joinItems(remaining) : undefined
     }
   }
-  return buildURL(p)
+  return { url: buildURL(p), needsNetwork: isShareLinkPath(p.path) }
 }
 
-/** 先還原 Facebook 外連，再去追蹤碼。YouTube 的 t（時間點）與 # 之後的內容都保留。 */
+/** 只做本機處理：還原 Facebook 外連，再去追蹤碼。YouTube 的 t（時間點）與 # 之後的內容都保留。 */
 export function tidyURL(urlStr: string): CleanResult {
-  return cleanURL(resolveLocally(urlStr), { keepYouTubeTimestamp: true, keepFragment: true })
+  return cleanURL(resolveLocally(urlStr).url, { keepYouTubeTimestamp: true, keepFragment: true })
+}
+
+// ── Threads 分享網址 ──────────────────────────────────────────
+// Threads 的 /share/{code} 會 302 到 /@{帳號}/post/{id}，並附上 xmt／slof 追蹤參數。
+// 只接受 Threads 自己的貼文路徑，避免把登入頁或其他頁面當成還原結果。
+
+const isThreadsHost = (h: string) => hostMatches(h, ["threads.com", "threads.net"])
+
+export function isThreadsShareLink(urlStr: string): boolean {
+  const p = parseURL(urlStr)
+  if (!p || !isThreadsHost(hostOf(p.authority))) return false
+  const parts = p.path.split("/").filter(Boolean)
+  return parts.length === 2 && parts[0].toLowerCase() === "share" && parts[1].length > 0
+}
+
+export function isThreadsPostLink(urlStr: string): boolean {
+  const p = parseURL(urlStr)
+  if (!p || !isThreadsHost(hostOf(p.authority))) return false
+  const parts = p.path.split("/").filter(Boolean)
+  return parts.length >= 3 && parts[0].startsWith("@") && parts[0].length > 1 &&
+    parts[1].toLowerCase() === "post" && parts[2].length > 0
+}
+
+// ── 連網還原（讀轉址目的地）───────────────────────────────────
+
+const MOBILE_UA =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+
+function absolutize(loc: string, baseStr: string): string {
+  if (/^https?:\/\//i.test(loc)) return loc
+  const b = parseURL(baseStr)
+  if (!b) return loc
+  const origin = b.scheme + "://" + b.authority
+  return loc.startsWith("/") ? origin + loc : origin + "/" + loc
+}
+
+function headerOf(response: any, name: string): string {
+  const headers = response?.headers
+  if (!headers) return ""
+  try {
+    if (typeof headers.get === "function") return String(headers.get(name) ?? "")
+  } catch (_) {}
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === name.toLowerCase()) return String(headers[key] ?? "")
+  }
+  return ""
+}
+
+/**
+ * 讀出轉址的目的地：先要求不跟隨轉址（manual），收到 3xx 就讀 Location；
+ * 如果平台還是跟隨了轉址，改用回應的最終網址。失敗或逾時回傳 null。
+ */
+export async function requestLocation(urlStr: string, method: "HEAD" | "GET", seconds = 8): Promise<string | null> {
+  let timer: any
+  try {
+    const response: any = await Promise.race([
+      fetch(urlStr, { method, redirect: "manual", headers: { "User-Agent": MOBILE_UA }, timeout: seconds } as any),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("timeout")), seconds * 1000 + 1000) }),
+    ])
+    const status = Number(response?.status) || 0
+    if (status >= 300 && status < 400) {
+      const location = headerOf(response, "location")
+      return location ? absolutize(location, urlStr) : null
+    }
+    const finalURL = typeof response?.url === "string" ? response.url : ""
+    return finalURL && finalURL !== urlStr && /^https?:\/\//i.test(finalURL) ? finalURL : null
+  } catch (_) {
+    return null
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function resolveFacebookViaNetwork(urlStr: string): Promise<string | null> {
+  for (const method of ["HEAD", "GET"] as const) {
+    const loc = await requestLocation(urlStr, method)
+    if (loc) {
+      const resolved = resolveLocally(loc).url
+      if (resolved !== urlStr) return resolved
+    }
+  }
+  return null
+}
+
+async function resolveThreadsViaNetwork(urlStr: string): Promise<string | null> {
+  // Threads 對 HEAD／GET 都會回 302；保留 GET 後備以相容日後伺服器行為調整。
+  for (const method of ["HEAD", "GET"] as const) {
+    const loc = await requestLocation(urlStr, method)
+    if (loc && isThreadsPostLink(loc)) return loc
+  }
+  return null
+}
+
+export interface ShortenClean extends CleanResult {
+  /** 是否把分享短網址（Facebook／Threads）還原成原始網址 */
+  resolved: boolean
+}
+
+/**
+ * 縮短前的完整清理，流程和 CleanURL 相同：
+ * Facebook 本機還原 →（需要時）連網還原 Facebook 分享連結 →（需要時）連網還原 Threads 分享連結 → 去追蹤碼。
+ * 連不上網時就用本機處理的結果，不會中斷縮短。
+ */
+export async function cleanForShortening(urlStr: string, opts: { network?: boolean } = {}): Promise<ShortenClean> {
+  const network = opts.network ?? true
+  const local = resolveLocally(urlStr)
+  let base = local.url
+  let resolved = false
+  if (network && local.needsNetwork) {
+    const net = await resolveFacebookViaNetwork(base)
+    if (net) {
+      base = net
+      resolved = true
+    }
+  }
+  if (network && isThreadsShareLink(base)) {
+    const net = await resolveThreadsViaNetwork(base)
+    if (net) {
+      base = net
+      resolved = true
+    }
+  }
+  const cleaned = cleanURL(base, { keepYouTubeTimestamp: true, keepFragment: true })
+  return { ...cleaned, resolved }
 }
