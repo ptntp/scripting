@@ -188,11 +188,44 @@ test("網域分頁會跟著 nextCursor 往下讀", async () => {
   assert.equal(calls.length, 2)
 })
 
-test("網域設定：null＝自動，空字串＝Linkila 預設，指定就用指定的", () => {
-  const domains = [{ name: "short.im", builtIn: true, verified: true }, { name: "s.u8n.io", builtIn: false, verified: true }]
-  assert.equal(lk.resolveDomain({ ...lk.DEFAULT_SETTINGS, domain: null }, domains), "s.u8n.io")
-  assert.equal(lk.resolveDomain({ ...lk.DEFAULT_SETTINGS, domain: "" }, domains), "")
-  assert.equal(lk.resolveDomain({ ...lk.DEFAULT_SETTINGS, domain: "short.im" }, domains), "short.im")
+test("可選網域：沒勾＝自動，勾的依帳號網域順序排列", () => {
+  const domains = [
+    { name: "s.u8n.io", builtIn: false, verified: true },
+    { name: "302.buzz", builtIn: true, verified: true },
+    { name: "short.im", builtIn: true, verified: true },
+  ]
+  const with_ = (picked) => ({ ...lk.DEFAULT_SETTINGS, domains: picked })
+  assert.deepEqual(lk.domainChoices(with_([]), domains), ["s.u8n.io"])
+  assert.deepEqual(lk.domainChoices(with_([]), domains.filter((d) => d.builtIn)), [], "沒有自訂網域就交給 Linkila 預設")
+  assert.deepEqual(lk.domainChoices(with_(["short.im", "s.u8n.io"]), domains), ["s.u8n.io", "short.im"])
+  assert.deepEqual(lk.domainChoices(with_(["old.example", "302.buzz"]), domains), ["302.buzz", "old.example"], "帳號裡找不到的排最後")
+})
+
+test("勾選／取消勾選網域", () => {
+  assert.deepEqual(lk.toggleDomain([], "s.u8n.io"), ["s.u8n.io"])
+  assert.deepEqual(lk.toggleDomain(["s.u8n.io", "short.im"], "s.u8n.io"), ["short.im"])
+})
+
+test("1.0.0 的單一網域設定轉成可選網域清單", () => {
+  storage.set("linkila_settings_v1", JSON.stringify({ domain: "short.im", clean: false, fetchTitle: true, askSlug: false }))
+  assert.deepEqual(lk.getSettings().domains, ["short.im"])
+  storage.set("linkila_settings_v1", JSON.stringify({ domain: null }))
+  assert.deepEqual(lk.getSettings().domains, [])
+  storage.set("linkila_settings_v1", JSON.stringify({ domain: "" }))
+  assert.deepEqual(lk.getSettings().domains, [])
+  storage.set("linkila_settings_v1", JSON.stringify({ domains: ["a.example", "a.example", 3, ""] }))
+  assert.deepEqual(lk.getSettings().domains, ["a.example"])
+})
+
+test("分享時選的網域會帶進請求，並挑回那個網域的短網址", async () => {
+  setupHappyPath()
+  await lk.listDomains()
+  const settings = { domains: ["s.u8n.io", "short.im"], clean: true, fetchTitle: false, askSlug: false }
+  const r = await lk.shorten("https://example.com/a", { domain: "short.im", settings, now: NOW })
+  assert.equal(r.shortUrl, "https://short.im/Ab12Cd34")
+  assert.equal(JSON.parse(calls.at(-1).body).domainName, "short.im")
+  const first = await lk.shorten("https://example.com/b", { settings, now: NOW })
+  assert.equal(first.shortUrl, "https://s.u8n.io/Ab12Cd34", "沒指定就用第一個可選網域")
 })
 
 // ── 建立短網址 ──
@@ -218,9 +251,9 @@ test("完整流程：去追蹤碼、抓標題、帶網域建立，結果寫入�
   assert.deepEqual(lk.getHistory().map((x) => x.shortUrl), ["https://s.u8n.io/Ab12Cd34"])
 })
 
-test("關掉去追蹤碼與抓標題、用 Linkila 預設網域、自訂短碼", async () => {
+test("關掉去追蹤碼與抓標題、沒有網域快取時交給 Linkila 預設、自訂短碼", async () => {
   setupHappyPath()
-  const settings = { domain: "", clean: false, fetchTitle: false, askSlug: false }
+  const settings = { domains: [], clean: false, fetchTitle: false, askSlug: false }
   const r = await lk.shorten("https://example.com/?utm_source=x", { slug: "launch", settings, now: NOW })
   assert.equal(r.target, "https://example.com/?utm_source=x")
   assert.equal(r.removed, 0)
@@ -232,7 +265,7 @@ test("標題抓不到（逾時、錯誤狀態）仍然建立短網址", async ()
   keychain.set("linkila_api_key", KEY)
   routes.push(["/quickGenerate", (_, init) => json(200, created(JSON.parse(init.body)))])
   routes.push(["example.com", () => html(503, "<title>錯誤頁</title>")])
-  const r = await lk.shorten("https://example.com/x", { settings: { ...lk.DEFAULT_SETTINGS, domain: "" }, now: NOW })
+  const r = await lk.shorten("https://example.com/x", { settings: lk.DEFAULT_SETTINGS, now: NOW })
   assert.equal(r.title, "")
   assert.equal(JSON.parse(calls.at(-1).body).title, undefined)
 })
@@ -313,6 +346,6 @@ test("換金鑰會清掉網域快取，清除全部會刪掉金鑰與紀錄", as
 test("設定存取：沒存過用預設值，部分更新保留其他欄位", () => {
   assert.deepEqual(lk.getSettings(), lk.DEFAULT_SETTINGS)
   lk.saveSettings({ askSlug: true })
-  lk.saveSettings({ domain: "" })
-  assert.deepEqual(lk.getSettings(), { domain: "", clean: true, fetchTitle: true, askSlug: true })
+  lk.saveSettings({ domains: ["s.u8n.io"] })
+  assert.deepEqual(lk.getSettings(), { domains: ["s.u8n.io"], clean: true, fetchTitle: true, askSlug: true })
 })

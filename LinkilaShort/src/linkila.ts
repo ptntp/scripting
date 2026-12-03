@@ -194,8 +194,8 @@ export function clearAll(): void {
 // ── 設定 ─────────────────────────────────────────────────────
 
 export interface Settings {
-  /** 短網址網域；null＝自動（優先用自訂網域），""＝Linkila 預設網域 */
-  domain: string | null
+  /** 分享時可選的網域；勾 2 個以上會跳選單，1 個直接用，空陣列＝自動（優先用驗證過的自訂網域） */
+  domains: string[]
   /** 縮短前先去除追蹤碼 */
   clean: boolean
   /** 抓網頁標題當作連結標題 */
@@ -204,13 +204,21 @@ export interface Settings {
   askSlug: boolean
 }
 
-export const DEFAULT_SETTINGS: Settings = { domain: null, clean: true, fetchTitle: true, askSlug: false }
+export const DEFAULT_SETTINGS: Settings = { domains: [], clean: true, fetchTitle: true, askSlug: false }
+
+/** 1.0.0 存的是單一網域 domain（null＝自動、""＝Linkila 預設），轉成 domains 陣列。 */
+function readDomains(s: any): string[] {
+  if (Array.isArray(s.domains)) {
+    return [...new Set<string>(s.domains.filter((d: unknown) => typeof d === "string" && d))]
+  }
+  return typeof s.domain === "string" && s.domain ? [s.domain] : []
+}
 
 export function getSettings(): Settings {
   const raw = storageGet(SETTINGS_KEY)
   const s = raw && typeof raw === "object" ? raw : {}
   return {
-    domain: typeof s.domain === "string" ? s.domain : null,
+    domains: readDomains(s),
     clean: typeof s.clean === "boolean" ? s.clean : DEFAULT_SETTINGS.clean,
     fetchTitle: typeof s.fetchTitle === "boolean" ? s.fetchTitle : DEFAULT_SETTINGS.fetchTitle,
     askSlug: typeof s.askSlug === "boolean" ? s.askSlug : DEFAULT_SETTINGS.askSlug,
@@ -221,6 +229,11 @@ export function saveSettings(patch: Partial<Settings>): Settings {
   const next = { ...getSettings(), ...patch }
   storageSet(SETTINGS_KEY, next)
   return next
+}
+
+/** 勾選／取消勾選一個網域，回傳新的 domains。 */
+export function toggleDomain(domains: string[], name: string): string[] {
+  return domains.includes(name) ? domains.filter((d) => d !== name) : [...domains, name]
 }
 
 // ── 網域 ─────────────────────────────────────────────────────
@@ -265,8 +278,21 @@ export function autoDomain(domains: Domain[]): string {
   return domains.find((d) => !d.builtIn && d.verified)?.name ?? ""
 }
 
-export function resolveDomain(settings: Settings, domains: Domain[] = getCachedDomains()): string {
-  return settings.domain ?? autoDomain(domains)
+/**
+ * 這次可以選的網域，依帳號網域的順序（自訂網域在前）。
+ * 沒勾任何網域時用自動模式：只有一個選項，或空陣列（交給 Linkila 預設網域）。
+ */
+export function domainChoices(settings: Settings, domains: Domain[] = getCachedDomains()): string[] {
+  if (!settings.domains.length) {
+    const auto = autoDomain(domains)
+    return auto ? [auto] : []
+  }
+  const order = domains.map((d) => d.name)
+  const rank = (name: string) => {
+    const i = order.indexOf(name)
+    return i < 0 ? order.length : i
+  }
+  return [...settings.domains].sort((a, b) => rank(a) - rank(b))
 }
 
 // ── 輸入網址 ──────────────────────────────────────────────────
@@ -425,10 +451,10 @@ export interface ShortenResult extends ShortLink {
   removed: number
 }
 
-/** 完整流程：檢查 → 去追蹤碼 → 抓標題 → 建立短網址 → 寫入紀錄。 */
+/** 完整流程：檢查 → 去追蹤碼 → 抓標題 → 建立短網址 → 寫入紀錄。沒指定 domain 就用第一個可選網域。 */
 export async function shorten(
   rawURL: string,
-  opts: { slug?: string; settings?: Settings; now?: number } = {},
+  opts: { slug?: string; domain?: string; settings?: Settings; now?: number } = {},
 ): Promise<ShortenResult> {
   const settings = opts.settings ?? getSettings()
   const key = getKey()
@@ -447,7 +473,7 @@ export async function shorten(
   }
   const title = settings.fetchTitle ? await fetchPageTitle(target) : ""
   const link = await createShortLink(
-    { target, domain: resolveDomain(settings), slug: opts.slug || undefined, title: title || undefined },
+    { target, domain: opts.domain ?? domainChoices(settings)[0] ?? "", slug: opts.slug || undefined, title: title || undefined },
     key,
     opts.now,
   )

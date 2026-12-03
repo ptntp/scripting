@@ -9,7 +9,7 @@
 | [`f1-widget/`](f1-widget/) | F1 小工具：下一節倒數、賽道路線圖、比賽週末賽程與天氣、積分榜、正賽結果（主畫面＋鎖定畫面） |
 | [`BahaCheck/`](BahaCheck/) | Baha Check：巴哈姆特每日自動簽到，並自動執行公會簽到、動畫瘋答題、廣告雙倍。小型顯示簽到狀態與連續天數，中型另外顯示其他三項 |
 | [`ControlDCheck/`](ControlDCheck/) | ControlD Check：Control D 封鎖比例與查詢統計、端點在線狀態、最常被擋的網域，並檢查這支 iPhone 的 DNS 是否走 Control D（主畫面小／中／大＋鎖定畫面） |
-| [`LinkilaShort/`](LinkilaShort/) | Linkila 短網址：在 Safari 等 App 按「分享」就把網頁縮短成 Linkila 短網址並自動拷貝，可先去除追蹤碼、抓網頁標題、指定網域與自訂短碼；也能在捷徑中使用 |
+| [`LinkilaShort/`](LinkilaShort/) | Linkila 短網址：在 Safari 等 App 按「分享」就把網頁縮短成 Linkila 短網址並自動拷貝，可先去除追蹤碼、抓網頁標題、分享時挑選網域與自訂短碼；也能在捷徑中使用 |
 | [`userscripts/`](userscripts/) | 瀏覽器 userscript（Tampermonkey）：X 追蹤狀態標記，在貼文頭像上標示你是否追蹤對方 |
 | [`IPCheck/`](IPCheck/) | 網路診斷雷達：出口 IP、純淨度、國際／台灣延遲、HTTP/3、串流與 AI 解鎖檢測、Surge 節點與策略，附小／中／大型小工具；另有 IP 詳細檢測頁（多來源位置對照、風險評分、WebRTC 洩漏檢查） |
 
@@ -58,11 +58,12 @@ https://raw.githubusercontent.com/ptntp/scripting/main/IPCheck/surge/ipcheck-rad
 ## Linkila Short 使用方式
 
 1. 到 Linkila 後台建立 API 金鑰。
-2. 開啟 Linkila Short，把金鑰貼到「API 金鑰」欄位後按儲存。金鑰只存在 iPhone 的 Keychain，不會寫進這個 repo。儲存後會自動讀取帳號的網域，「自動」會優先使用驗證過的自訂網域。
+2. 開啟 Linkila Short，把金鑰貼到「API 金鑰」欄位後按儲存。金鑰只存在 iPhone 的 Keychain，不會寫進這個 repo。儲存後會自動讀取帳號的網域。
 3. 在 Scripting 編輯器點上方的腳本名稱，打開 Intent 設定（Intent Settings），勾選 **URL** 與 **Text**，Linkila Short 才會出現在分享表單。
 4. 看網頁時按「分享」→ Scripting → Linkila Short：短網址會自動拷貝到剪貼簿，並跳通知顯示短網址與網頁標題。沒有分享內容時會改讀剪貼簿裡的網址。
-5. 選項：縮短前去除追蹤碼（沿用 CleanURL 的規則，`#` 之後的內容會保留）、抓網頁標題當連結標題、分享時詢問自訂短碼。App 頁面也能手動縮短網址，並列出最近 30 筆短網址，點一下拷貝。
-6. 也可以在捷徑裡加入 Scripting 的執行腳本動作並選 Linkila Short，把網址當輸入，短網址會以文字回傳。
+5. 網域：在「分享時可選的網域」勾 2 個以上，分享時會跳選單讓你挑；只勾 1 個就直接用；都不勾就自動選（優先用驗證過的自訂網域）。
+6. 選項：縮短前去除追蹤碼（沿用 CleanURL 的規則，`#` 之後的內容會保留）、抓網頁標題當連結標題、分享時詢問自訂短碼。App 頁面也能手動縮短網址，並列出最近 30 筆短網址，點一下拷貝。
+7. 也可以在捷徑裡加入 Scripting 的執行腳本動作並選 Linkila Short，把網址當輸入，短網址會以文字回傳。
 
 ## X 追蹤狀態標記（Tampermonkey）
 

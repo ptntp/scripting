@@ -1,11 +1,23 @@
 // 分享表單／捷徑入口：把分享進來的網址縮短成 Linkila 短網址，拷貝到剪貼板並發通知。
 // 輸入順序：分享的網址 → 分享的文字 → 捷徑參數 → 剪貼簿（前面都沒有才讀剪貼簿，避免每次跳貼上提示）。
-// 結果也會回傳給捷徑（文字），可以接在其他捷徑動作後面。
+// 設定裡勾了 2 個以上網域時，先跳選單選網域；結果也會回傳給捷徑（文字）。
 import { Intent, Script } from "scripting"
-import { displayURL, getSettings, messageOf, normalizeSlug, pickInputURL, shorten } from "./src/linkila"
+import { displayURL, domainChoices, getSettings, messageOf, normalizeSlug, pickInputURL, shorten } from "./src/linkila"
 
 async function notify(title: string, body: string) {
   try { await Notification.schedule({ title, body }) } catch (_) {}
+}
+
+/** 勾了多個網域時跳選單；按取消回傳 null（不建立）。 */
+async function pickDomain(choices: string[], url: string): Promise<string | null> {
+  if (choices.length < 2) return choices[0] ?? ""
+  const index = await Dialog.actionSheet({
+    title: "選擇短網址網域",
+    message: displayURL(url).slice(0, 80),
+    cancelButton: true,
+    actions: choices.map((name) => ({ label: name })),
+  })
+  return index == null || index < 0 ? null : choices[index] ?? null
 }
 
 /** 詢問自訂短碼；按取消回傳 null（不建立），留空回傳 ""（隨機產生）。 */
@@ -43,8 +55,15 @@ async function run() {
       return
     }
 
+    const settings = getSettings()
+    const domain = await pickDomain(domainChoices(settings), input)
+    if (domain === null) {
+      Script.exit()
+      return
+    }
+
     let slug = ""
-    if (getSettings().askSlug) {
+    if (settings.askSlug) {
       const answer = await askSlug()
       if (answer === null) {
         Script.exit()
@@ -53,7 +72,7 @@ async function run() {
       slug = answer
     }
 
-    const result = await shorten(input, { slug })
+    const result = await shorten(input, { slug, domain, settings })
     await Pasteboard.setString(result.shortUrl)
     const detail = result.title || displayURL(result.target)
     const cleaned = result.removed > 0 ? `（已去除 ${result.removed} 個追蹤參數）` : ""
