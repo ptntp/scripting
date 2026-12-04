@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "properties": {
+    "command": {
+      "type": "string",
+      "enum": ["help", "setup", "status", "reset", "list", "find", "docs", "execute"],
+      "description": "One operation"
+    },
+    "requests": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "properties": {
+          "platform": { "type": "string", "description": "kebab-case platform from list, e.g. gmail, google-calendar" },
+          "intent": { "type": "string", "description": "The operation alone, in a few words, without IDs, names or message text" }
+        },
+        "required": ["platform", "intent"]
+      },
+      "description": "find: one entry per operation the task needs"
+    },
+    "task": { "type": "string", "description": "find: optional one-line general description of the whole task" },
+    "action_id": { "type": "string", "description": "docs / execute: action id from find (starts with conn_mod_def::)" },
+    "action_ids": { "type": "array", "items": { "type": "string" }, "maxItems": 10, "description": "docs: several action ids at once" },
+    "offset": { "type": "integer", "minimum": 0, "description": "docs: character offset to continue a truncated document" },
+    "max_chars": { "type": "integer", "minimum": 500, "description": "find / docs: characters of documentation per action" },
+    "connection_key": { "type": "string", "description": "execute: connection key from list" },
+    "data": { "description": "execute: request body (object, array or string)" },
+    "path_variables": { "type": "object", "description": "execute: values for {var} placeholders in the action path" },
+    "query_params": { "type": "object", "description": "execute: query-string parameters" },
+    "headers": { "type": "object", "description": "execute: extra headers for the app (x-one-* headers are dropped)" },
+    "form_url_encoded": { "type": "boolean", "description": "execute: send data as application/x-www-form-urlencoded" },
+    "confirm": { "type": "boolean", "description": "execute: required for any action whose access is not read; set only after the user agreed" }
+  },
+  "required": ["command"]
+}

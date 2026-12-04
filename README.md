@@ -13,6 +13,12 @@
 | [`userscripts/`](userscripts/) | 瀏覽器 userscript（Tampermonkey）：X 追蹤狀態標記，在貼文頭像上標示你是否追蹤對方 |
 | [`IPCheck/`](IPCheck/) | 網路診斷雷達：出口 IP、純淨度、國際／台灣延遲、HTTP/3、串流與 AI 解鎖檢測、Surge 節點與策略，附小／中／大型小工具；另有 IP 詳細檢測頁（多來源位置對照、風險評分、WebRTC 洩漏檢查） |
 
+## Agent 技能
+
+| 資料夾 | 說明 |
+| --- | --- |
+| [`skills/withone/`](skills/withone/) | One（withone.ai）：讓 Scripting 的 Agent 透過 One 操作你連結的 app（Gmail、Google Calendar、Notion、Slack、GitHub 等），用 API Key 取代 Scripting 連不上的 One 遠端 MCP |
+
 ## 在 iPhone 上安裝（自動同步）
 
 在 Scripting 新增腳本，到腳本設定的遠端來源填入該資料夾網址，並設定自動更新間隔：
@@ -65,6 +71,21 @@ https://raw.githubusercontent.com/ptntp/scripting/main/IPCheck/surge/ipcheck-rad
 6. 選項：縮短前清理網址（沿用 CleanURL：先還原 Facebook／Threads 的分享連結，再移除 utm_、fbclid、si 等追蹤參數；`#` 之後的內容會保留）、抓網頁標題當連結標題、分享時詢問自訂短碼。App 頁面也能手動縮短網址，並列出最近 30 筆短網址，點一下拷貝。
 7. 也可以在捷徑裡加入 Scripting 的執行腳本動作並選 Linkila Short，把網址當輸入，短網址會以文字回傳。
 
+## One 技能使用方式
+
+One 的遠端 MCP（`https://mcp.withone.ai/mcp`）只接受 OAuth 登入，Scripting 的 MCP 伺服器設定只有 None／Bearer Token／API Key，所以連不上。這個技能改用 One 的 API Key 呼叫 One REST API，流程和 One MCP 相同：列出連線 → 找動作 → 執行。
+
+1. 到 One 後台 Developers → API keys（`app.withone.ai/developers/api-keys`）建立 API Key，複製 `sk_live_` 開頭的金鑰。可在 Configure access 限制這把 key 能碰哪些 app、權限到哪裡。
+2. 在 iPhone 上開啟下面的連結，把技能匯入 Scripting：
+
+```
+https://scripting.fun/import_skills?urls=%5B%22https%3A%2F%2Fgithub.com%2Fptntp%2Fscripting%2Ftree%2Fmain%2Fskills%2Fwithone%22%5D
+```
+
+3. 在 Agent 對話中請它「用 One 列出我的連線」。第一次會跳出設定畫面，貼上金鑰按儲存即可。金鑰只存在 iPhone 的 Keychain（iCloud 鑰匙圈同步），不會出現在對話中，也不會寫進這個 repo。
+4. 之後直接說要做的事，例如「用 One 查我最新 5 封 Gmail」。寄信、發訊息、修改或刪除資料前，Agent 會先向你確認；沒有確認時腳本不會送出。
+5. 要換金鑰時請 Agent 執行 One 技能的 `setup`，要刪除金鑰則執行 `reset`。
+
 ## X 追蹤狀態標記（Tampermonkey）
 
 電腦瀏覽器裝好 Tampermonkey 後，打開下面的網址，Tampermonkey 會跳出安裝頁面，按「安裝」即可：
@@ -107,5 +128,11 @@ Linkila Short 的 API 用法參考：
 
 - **Linkila API**：https://app.linkila.com/integrations/api/v1/
 - **Linkila Developers**：https://linkila.com/developers/
+
+One 技能的 API 用法與技能格式參考：
+
+- **One 文件（API keys、MCP）**：https://www.withone.ai/docs/api-keys 、https://www.withone.ai/docs/mcp
+- **@withone/mcp**（One 本機 MCP 套件，REST 呼叫方式）：https://www.npmjs.com/package/@withone/mcp
+- **ScriptingApp/skills**（技能格式，Keychain 設定畫面沿用 telegram-bot 的寫法）：https://github.com/ScriptingApp/skills
 
 資料來源與第三方授權聲明請見 [`f1-widget/README.md`](f1-widget/README.md)。
