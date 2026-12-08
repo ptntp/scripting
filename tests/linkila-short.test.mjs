@@ -120,6 +120,14 @@ test("v7 規則：新增的全站參數都會移除，名稱不分大小寫、�
   assert.equal(r.removed, added.length + 2)
 })
 
+test("補充清單（Trackless Links）的參數全站移除", () => {
+  assert.equal(cl.EXTRA_GLOBAL_PARAMS.length, 17)
+  const query = cl.EXTRA_GLOBAL_PARAMS.map((name, i) => `${name}=${i}`).join("&")
+  const r = cl.cleanURL(`https://example.com/p?id=1&${query}&pk_cid=keep`)
+  assert.equal(r.url, "https://example.com/p?id=1&pk_cid=keep", "只移除列出的名稱，沒有 pk_ 前綴")
+  assert.equal(r.removed, 17)
+})
+
 test("v7 規則：Instagram 專屬參數只在 instagram.com 移除，其他網站保留", () => {
   const ig = "https://www.instagram.com/p/Cx1/?img_index=2&igsi=a&stkn=b&mdxt=c&rpxt=d&bqrl=e&jplx=f&evlk=g&__instagram_share_token__=h&igsh=i"
   assert.equal(cl.cleanURL(ig).url, "https://www.instagram.com/p/Cx1/")
