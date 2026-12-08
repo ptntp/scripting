@@ -24,8 +24,22 @@ export const TRACKING_RULES = {
   } as Record<string, string[]>,
 }
 
+/**
+ * 補充清單：Trackless Links 篩選器裡 CleanURL v7 沒有的參數（2026-12-08 依 App 截圖整理）。
+ * 和 TRACKING_RULES 分開放，之後換新版 CleanURL 規則時直接替換上面那段就好。
+ */
+export const EXTRA_GLOBAL_PARAMS = [
+  // Trackless Links 內建（預設）
+  "ef_id", "kclickid", "mkwid", "pcrid",
+  "pk_campaign", "pk_kwd", "pk_medium", "pk_source",
+  "redirect_log_mongo_id", "redirect_mongo_id", "sb_referer_host",
+  "vero_conv", "vero_id", "wickedid", "zanpid",
+  // 使用者在 Trackless Links 自訂
+  "avpt", "lqvp",
+]
+
 const GLOBAL_PREFIXES = TRACKING_RULES.globalPrefixes
-const GLOBAL_PARAMS = new Set(TRACKING_RULES.globalParams)
+const GLOBAL_PARAMS = new Set([...TRACKING_RULES.globalParams, ...EXTRA_GLOBAL_PARAMS])
 
 function hostMatches(host: string, domains: string[]): boolean {
   const h = host.toLowerCase()
