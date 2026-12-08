@@ -109,6 +109,25 @@ test("X 移除 s／t，YouTube 保留 t 時間點", () => {
   assert.equal(cl.cleanURL("https://www.youtube.com/watch?v=1&t=42", { keepYouTubeTimestamp: false }).url, "https://www.youtube.com/watch?v=1")
 })
 
+test("v7 規則：新增的全站參數都會移除，名稱不分大小寫、可為編碼過的名稱", () => {
+  assert.equal(cl.TRACKING_RULES.version, 7)
+  const added = ["mc_cid", "_gl", "gclsrc", "yclid", "twclid", "twclkd", "ttclid", "srsltid", "wbraid", "gbraid",
+    "spm", "soc_src", "soc_trk", "s_kwcid", "_hsenc", "_hsmi", "mkt_tok", "scid", "dm_i", "epik", "rdt_cid",
+    "li_fat_id", "hpir", "http_ref", "g_st"]
+  const query = added.map((name, i) => `${name}=${i}`).join("&")
+  const r = cl.cleanURL(`https://shop.example.com/item?id=42&${query}&SRSLTID=x&__cft__%5B0%5D=AZ`)
+  assert.equal(r.url, "https://shop.example.com/item?id=42")
+  assert.equal(r.removed, added.length + 2)
+})
+
+test("v7 規則：Instagram 專屬參數只在 instagram.com 移除，其他網站保留", () => {
+  const ig = "https://www.instagram.com/p/Cx1/?img_index=2&igsi=a&stkn=b&mdxt=c&rpxt=d&bqrl=e&jplx=f&evlk=g&__instagram_share_token__=h&igsh=i"
+  assert.equal(cl.cleanURL(ig).url, "https://www.instagram.com/p/Cx1/")
+  assert.equal(cl.cleanURL(ig).removed, 10)
+  assert.equal(cl.cleanURL("https://example.com/?igsi=a&s=1&t=2").url, "https://example.com/?igsi=a&s=1&t=2")
+  assert.equal(cl.cleanURL("https://mobile.twitter.com/u/status/1?s=46&t=x").url, "https://mobile.twitter.com/u/status/1")
+})
+
 test("縮短用的 tidyURL 保留 # 之後的內容", () => {
   assert.equal(
     cl.tidyURL("https://docs.google.com/spreadsheets/d/abc/edit?utm_source=x&gid=1#gid=1").url,

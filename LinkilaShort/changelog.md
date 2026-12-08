@@ -1,5 +1,11 @@
 # 更新日誌
 
+## 1.3.0 - 2026-12-08
+
+- 追蹤參數規則更新為 CleanURL TrackingParamRules v7（2026-11-20）：全站新增 mc_cid、_gl、gclsrc、yclid、twclid、twclkd、ttclid、srsltid、wbraid、gbraid、spm、soc_src、soc_trk、s_kwcid、_hsenc、_hsmi、mkt_tok、scid、dm_i、epik、rdt_cid、li_fat_id、hpir、http_ref、g_st；Instagram 新增 igsi、stkn、mdxt、rpxt、bqrl、jplx、evlk、__instagram_share_token__。
+- 網站專屬參數改用 hostParams 對照表，含子網域（例如 mobile.twitter.com、www.instagram.com）。
+- 測試新增 2 項，Linkila Short 共 36 項、全部 126 項通過。
+
 ## 1.2.0 - 2026-12-03
 
 - 縮短前的網址清理補齊 CleanURL 的連網還原：Facebook 的 `/share/` 連結、`fb.watch`、沒有 `u` 參數的 `l.facebook.com` 外連，以及 Threads 的 `/share/` 連結，會先讀轉址目的地還原成原始網址，再去追蹤碼後縮短。

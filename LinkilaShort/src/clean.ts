@@ -3,33 +3,44 @@
 // 和 CleanURL 不同的是 # 之後的內容會保留（縮短網址需要）。
 // 這個檔案不 import "scripting"，方便在 Node 直接測試。
 
-// ── 追蹤參數規則 ─────────────────────────────────────────────
+// ── 追蹤參數規則（同 CleanURL TrackingParamRules v7，2026-11-20）──────────
 
-const GLOBAL_PREFIXES = ["utm_"]
-const GLOBAL_PARAMS = new Set([
-  "fbclid", "gclid", "dclid", "msclkid",
-  "mc_eid",
-  "ref", "ref_src", "ref_url", "_ga",
-  "igsh", "igshid",
-  "mibextid", "rdid", "share_url", "sfnsn", "wtsid", "refid",
-  "__cft__[0]", "__tn__", "paipv", "eav", "_rdr",
-  "xmt", "slof",
-  "si",
-])
+export const TRACKING_RULES = {
+  version: 7,
+  updatedAt: "2026-11-20",
+  globalPrefixes: ["utm_"],
+  globalParams: [
+    "fbclid", "gclid", "dclid", "msclkid", "mc_eid", "mc_cid", "ref", "ref_src", "ref_url", "_ga", "_gl",
+    "gclsrc", "yclid", "twclid", "twclkd", "ttclid", "srsltid", "wbraid", "gbraid",
+    "spm", "soc_src", "soc_trk", "s_kwcid", "_hsenc", "_hsmi", "mkt_tok", "scid",
+    "dm_i", "epik", "rdt_cid", "li_fat_id",
+    "igsh", "igshid", "mibextid", "rdid", "share_url", "sfnsn", "wtsid", "refid",
+    "__cft__[0]", "__tn__", "paipv", "eav", "_rdr", "xmt", "slof", "hpir", "http_ref", "si", "g_st",
+  ],
+  hostParams: {
+    "x.com": ["s", "t"],
+    "twitter.com": ["s", "t"],
+    "instagram.com": ["img_index", "igsi", "stkn", "mdxt", "rpxt", "bqrl", "jplx", "evlk", "__instagram_share_token__"],
+  } as Record<string, string[]>,
+}
+
+const GLOBAL_PREFIXES = TRACKING_RULES.globalPrefixes
+const GLOBAL_PARAMS = new Set(TRACKING_RULES.globalParams)
 
 function hostMatches(host: string, domains: string[]): boolean {
   const h = host.toLowerCase()
   return domains.some((d) => h === d || h.endsWith("." + d))
 }
 
-const isX = (h: string) => hostMatches(h, ["x.com", "twitter.com"])
-const isInstagram = (h: string) => hostMatches(h, ["instagram.com"])
 const isYouTubeHost = (h: string) => hostMatches(h, ["youtube.com", "youtu.be"])
 
+/** 只對特定網站移除的參數（含子網域，例如 mobile.x.com、www.instagram.com）。 */
 function removableParams(host: string): Set<string> {
-  if (isX(host)) return new Set(["s", "t"])
-  if (isInstagram(host)) return new Set(["img_index"])
-  return new Set()
+  const names = new Set<string>()
+  for (const [domain, params] of Object.entries(TRACKING_RULES.hostParams)) {
+    if (hostMatches(host, [domain])) params.forEach((name) => names.add(name))
+  }
+  return names
 }
 
 // ── 極簡 URL 解析（保留 query 原始順序與編碼）──────────────────
