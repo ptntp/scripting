@@ -395,6 +395,44 @@ export async function autoAll(now: number = Date.now()): Promise<DayState | null
   return autoExtras()
 }
 
+/**
+ * 捷徑自動化（不開畫面）：主站今天還沒簽到就簽到 → 公會、答題、廣告雙倍。
+ * 廣告開始後在這裡等滿 30 秒再領；若捷徑被系統中斷，下次執行（或小工具更新）會直接補領。
+ * 帳密被拒的當天不再登入，避免帳號被鎖。不會丟出例外。
+ */
+export async function runForShortcut(wait: (ms: number) => Promise<unknown> = sleep): Promise<DayState | null> {
+  if (!hasCredentials()) return getState()
+  const before = getState()
+  const today = before && before.date === taipeiDate() ? before : null
+  if (!today?.signed && today?.errorCode !== "LOGIN") await runCheck(true)
+  let state = await autoExtras()
+  const ads = state && state.date === taipeiDate() ? state.ads : undefined
+  if (ads?.state === "running") {
+    const remain = (ads.startedAt ?? ads.at) + AD_WAIT + 1500 - Date.now()
+    if (remain > 0) await wait(remain)
+    state = await autoExtras()
+  }
+  return state
+}
+
+/** 給捷徑與通知的文字結果 */
+export function summaryOf(state: DayState | null, configured: boolean, now: number = Date.now()): string {
+  if (!configured) return "尚未設定帳號密碼，請先開啟 Baha Check 設定"
+  const today = state && state.date === taipeiDate(now) ? state : null
+  const main = today?.signed
+    ? `巴哈簽到：已簽到，連續 ${today.days} 天`
+    : `巴哈簽到：尚未簽到${today?.error ? `（${today.error}）` : ""}`
+  const extra = (title: string, item: Extra | undefined, empty: string) => `${title}：${describeExtra(item, empty).text}`
+  return [
+    main,
+    [
+      extra("公會", today?.guild, "等待執行"),
+      extra("答題", today?.quiz, "等待執行"),
+      extra("廣告", today?.ads, today?.signed ? "等待執行" : "簽到後才能領"),
+    ].join("｜"),
+  ].join("\n")
+}
+
 /** 下次更新小工具的時間 */
 export function nextReload(state: DayState | null, configured: boolean, now: number = Date.now()): number {
   const hourly = now + 60 * MIN

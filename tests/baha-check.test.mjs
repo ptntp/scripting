@@ -701,3 +701,74 @@ test("自動簽到：未設定帳號時什麼都不做", async () => {
   assert.equal(await extras.autoAll(), null)
   assert.equal(calls.length, 0)
 })
+
+// ── 捷徑自動化 ──
+
+test("捷徑：簽到 → 公會、答題 → 等滿 30 秒領廣告，回傳文字結果", async () => {
+  configure()
+  keychain.set("baha_cookie", "BAHARUNE=r")
+  routes.push(
+    status(0, 9),
+    { match: "get_csrf_token.php", body: "signtoken000000000" },
+    { match: "signin.php", body: { data: { days: 10 } } },
+    { match: "get_csrf_token.php", body: "adtoken123456789" },
+    { match: "sign_in_ad_start.php", body: { data: { finished: 0 } } },
+    { match: "topBar.php", body: GUILD_HTML },
+    { match: "guildSign.php", body: { ok: 1 } },
+    { match: "guildSign.php", body: { error: 1, msg: "您今天已經簽到過了！" } },
+    ...QUIZ_OK,
+    { match: "sign_in_ad_finished.php", body: { data: { finished: 1 } } },
+  )
+  const waits = []
+  const state = await extras.runForShortcut(async (ms) => { waits.push(ms); clock += ms })
+  assert.equal(routes.length, 0)
+  assert.deepEqual(waits, [31_500])
+  assert.equal(extras.allDone(state), true)
+  assert.equal(
+    extras.summaryOf(state, true),
+    "巴哈簽到：已簽到，連續 10 天\n公會：2 個公會｜答題：+500 巴幣｜廣告：已領取",
+  )
+
+  // 同一天再跑：全部完成，不再送出請求
+  calls = []
+  await extras.runForShortcut(async () => assert.fail("不應該等待"))
+  assert.equal(calls.length, 0)
+})
+
+test("捷徑：上次廣告被中斷，這次直接補領；答案未公布時顯示等待", async () => {
+  configure()
+  keychain.set("baha_cookie", "BAHARUNE=r")
+  keychain.set("baha_ad_token", "adtoken123456789")
+  baha.patchState({
+    signed: true, days: 3, checkedAt: clock,
+    guild: baha.makeExtra("skip", "未加入公會"),
+    quiz: baha.makeExtra("wait", "答案未公布", undefined, clock - 40 * 60_000),
+    ads: { ...baha.makeExtra("running", "領取中…"), startedAt: clock - 20 * 60_000 },
+  })
+  routes.push(
+    { match: "sign_in_ad_finished.php", body: { data: { finished: 1 } } },
+    { match: "owner=blackXblue", body: { creation: [] } },
+  )
+  const state = await extras.runForShortcut(async () => assert.fail("已超過 30 秒，不用等"))
+  assert.equal(routes.length, 0)
+  assert.equal(
+    extras.summaryOf(state, true),
+    "巴哈簽到：已簽到，連續 3 天\n公會：未加入公會｜答題：答案未公布｜廣告：已領取",
+  )
+})
+
+test("捷徑：帳密被拒的當天不再登入；未設定帳號時提示", async () => {
+  assert.equal(extras.summaryOf(null, false), "尚未設定帳號密碼，請先開啟 Baha Check 設定")
+  configure()
+  routes.push({ match: "do_login.php", body: { code: 0, message: "帳號、密碼或驗證碼錯誤！" } })
+  let state = await extras.runForShortcut()
+  assert.equal(state.errorCode, "LOGIN")
+  assert.equal(
+    extras.summaryOf(state, true),
+    "巴哈簽到：尚未簽到（帳號、密碼或驗證碼錯誤！）\n公會：等待執行｜答題：等待執行｜廣告：簽到後才能領",
+  )
+  calls = []
+  clock += 3 * 3600_000
+  state = await extras.runForShortcut()
+  assert.equal(calls.length, 0)
+})
