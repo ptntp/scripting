@@ -2,7 +2,7 @@
   "icon": "link.badge.plus",
   "color": "#FF6B3D",
   "name": "Linkila Short",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "從分享表單把網頁網址縮短成 Linkila 短網址：自動拷貝到剪貼簿並發通知，可先去除追蹤碼、抓網頁標題、分享時挑選網域與自訂短碼。也能在捷徑中使用。API 金鑰只存在本機 Keychain。",
   "localizedNames": {
     "zh": "Linkila 短網址"

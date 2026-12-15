@@ -1,5 +1,11 @@
 # 更新日誌
 
+## 1.4.0 - 2026-12-08
+
+- 追蹤參數加入補充清單（Trackless Links 篩選器裡 CleanURL v7 沒有的參數），全站移除：ef_id、kclickid、mkwid、pcrid、pk_campaign、pk_kwd、pk_medium、pk_source、redirect_log_mongo_id、redirect_mongo_id、sb_referer_host、vero_conv、vero_id、wickedid、zanpid，以及自訂的 avpt、lqvp。
+- 補充清單和 CleanURL 規則分開存放（`EXTRA_GLOBAL_PARAMS`），之後更新 CleanURL 規則時不會互相覆蓋。
+- 測試新增 1 項，Linkila Short 共 37 項、全部 127 項通過。
+
 ## 1.3.0 - 2026-12-08
 
 - 追蹤參數規則更新為 CleanURL TrackingParamRules v7（2026-11-20）：全站新增 mc_cid、_gl、gclsrc、yclid、twclid、twclkd、ttclid、srsltid、wbraid、gbraid、spm、soc_src、soc_trk、s_kwcid、_hsenc、_hsmi、mkt_tok、scid、dm_i、epik、rdt_cid、li_fat_id、hpir、http_ref、g_st；Instagram 新增 igsi、stkn、mdxt、rpxt、bqrl、jplx、evlk、__instagram_share_token__。
