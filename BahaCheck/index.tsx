@@ -71,7 +71,7 @@ function statusRow(state: DayState | null): { text: string; color: string } {
   return { text: "尚未簽到", color: ORANGE }
 }
 
-function App() {
+function App({ autoRun }: { autoRun?: boolean }) {
   const dismiss = Navigation.useDismiss()
   const initial = getSavedAccount()
   const [account, setAccount] = useState(initial)
@@ -105,6 +105,13 @@ function App() {
       setBusy("")
     }
   }
+
+  // 用網址 action=run 打開時，自動按一次「全部執行」
+  useEffect(() => {
+    if (!autoRun) return
+    if (configured) runEverything()
+    else setNotice("請先設定帳號密碼")
+  }, [])
 
   async function run(label: string, signIn: boolean) {
     if (busy) return
@@ -232,7 +239,9 @@ function App() {
 }
 
 async function main() {
-  await Navigation.present({ element: <App /> })
+  // scripting://run/Baha%20Check?action=run：打開後自動「全部執行」（捷徑的「打開 URL」可用）
+  const autoRun = String(Script.queryParameters?.action ?? "") === "run"
+  await Navigation.present({ element: <App autoRun={autoRun} /> })
   Script.exit()
 }
 
