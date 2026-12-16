@@ -12,6 +12,7 @@
 | [`LinkilaShort/`](LinkilaShort/) | Linkila 短網址：在 Safari 等 App 按「分享」就把網頁縮短成 Linkila 短網址並自動拷貝，可先去除追蹤碼、抓網頁標題、分享時挑選網域與自訂短碼；也能在捷徑中使用 |
 | [`userscripts/`](userscripts/) | 瀏覽器 userscript（Tampermonkey）：X 追蹤狀態標記，在貼文頭像上標示你是否追蹤對方 |
 | [`IPCheck/`](IPCheck/) | 網路診斷雷達：出口 IP、純淨度、國際／台灣延遲、HTTP/3、串流與 AI 解鎖檢測、Surge 節點與策略，附小／中／大型小工具；另有 IP 詳細檢測頁（多來源位置對照、風險評分、WebRTC 洩漏檢查） |
+| [`AIUsage/`](AIUsage/) | AI Usage（StarYunLee 原作的修改版）：Claude、Codex、Grok 等多帳號 AI 用量，單帳號小工具改成 Claude 官方風格的圓圈進度，可在設定切回長條 |
 
 ## Agent 技能
 
@@ -29,6 +30,7 @@ https://github.com/ptntp/scripting/tree/main/IPCheck
 https://github.com/ptntp/scripting/tree/main/BahaCheck
 https://github.com/ptntp/scripting/tree/main/ControlDCheck
 https://github.com/ptntp/scripting/tree/main/LinkilaShort
+https://github.com/ptntp/scripting/tree/main/AIUsage
 ```
 
 之後在 GitHub 上修改檔案並 commit，iPhone 會在下次檢查時自動更新（最短每 30 分鐘檢查一次）。
@@ -138,3 +140,7 @@ One 技能的 API 用法與技能格式參考：
 - **ScriptingApp/skills**（技能格式，Keychain 設定畫面沿用 telegram-bot 的寫法）：https://github.com/ScriptingApp/skills
 
 資料來源與第三方授權聲明請見 [`f1-widget/README.md`](f1-widget/README.md)。
+
+AI Usage 修改自以下專案（MIT 授權），只加上圓圈進度樣式：
+
+- **AI Usage**：https://github.com/StarYunLee/Scripting（作者 StarYunLee）

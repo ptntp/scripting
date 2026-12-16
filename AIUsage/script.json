@@ -1,0 +1,38 @@
+{
+  "iconImage": null,
+  "contributors": [
+    {
+      "name": "gamesme",
+      "homepage": "https://github.com/gamesme",
+      "email": null
+    }
+  ],
+  "localizedNames": {
+    "zh": "AI Usage",
+    "en": "AI Usage"
+  },
+  "permissions": null,
+  "name": "AI Usage",
+  "version": "1.9.0",
+  "icon": "chart.bar.doc.horizontal.fill",
+  "intentInputTypes": [],
+  "remoteResource": {
+    "autoUpdateInterval": 3600,
+    "url": "https://github.com/ptntp/scripting/tree/main/AIUsage",
+    "hash": "6f63e2abac47e703f9a0a3cad70038e6"
+  },
+  "color": "rgba(28, 28, 30, 1)",
+  "description": "Unified multi-account AI usage app for Codex, Grok, Claude, Cursor, Kimi Code, GitHub Copilot, Z.ai, MiniMax, WorkBuddy, and DeepSeek, with configurable Home Screen widgets and an optional persistent Home Tab for Scripting Pro users.",
+  "localizedDescriptions": {
+    "zh": "整合 Codex、Grok、Claude、Cursor、Kimi Code、GitHub Copilot、Z.ai、MiniMax、WorkBuddy 与 DeepSeek 多账号用量。支持可配置的普通和多账号主屏幕小组件，以及需要 Scripting Pro 的可选主页常驻入口。",
+    "en": "Unified multi-account AI usage app for Codex, Grok, Claude, Cursor, Kimi Code, GitHub Copilot, Z.ai, MiniMax, WorkBuddy, and DeepSeek, with configurable Home Screen widgets and an optional persistent Home Tab for Scripting Pro users."
+  },
+  "author": {
+    "homepage": "https://github.com/StarYunLee",
+    "name": "StarYunLee",
+    "email": null
+  },
+  "remoteDefinitionId": null,
+  "entry": "index.tsx",
+  "runInApp": true
+}
