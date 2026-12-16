@@ -1,6 +1,6 @@
 # AI Usage
 
-> **ptntp 修改版**：本資料夾是 [StarYunLee/Scripting](https://github.com/StarYunLee/Scripting) 的 AI Usage 1.9.0（MIT 授權），加了「圓圈」進度樣式（仿 Claude 官方小組件）：單帳號 Small／Medium 小組件把每個額度畫成圓圈，圈內是已用百分比，用量偏高時改成橘色／紅色。到 App 的「设置 → 小组件 → 进度样式」可切回原本的長條。多帳號看板、DeepSeek 與 WorkBuddy 版面維持原樣。另外拿掉了 Antigravity（Google）的支援。預覽圖請看原作者倉庫。
+> **ptntp 修改版**：本資料夾是 [StarYunLee/Scripting](https://github.com/StarYunLee/Scripting) 的 AI Usage 1.9.0（MIT 授權），加了「圓圈」進度樣式（仿 Claude 官方小組件）：單帳號 Small／Medium 小組件與多帳號看板（各尺寸）都把每個額度畫成圓圈，圈內是已用百分比，用量偏高時改成橘色／紅色。到 App 的「设置 → 小组件 → 进度样式」可切回原本的長條。DeepSeek 與 WorkBuddy 版面維持原樣。另外拿掉了 Antigravity（Google）的支援。預覽圖請看原作者倉庫。
 
 面向 [Scripting App](https://scriptingapp.github.io/) 的非官方多平台 AI 用量应用。把 Codex、Grok、Claude、Cursor、Kimi Code、GitHub Copilot、Z.ai、MiniMax、WorkBuddy 与 DeepSeek 的多账号用量、主屏幕小组件和自动刷新集中在一个应用里。
 

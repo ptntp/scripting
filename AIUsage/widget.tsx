@@ -78,6 +78,7 @@ async function run() {
           hasErrors={loaded.hasErrors}
           display={loaded.display}
           chromeStyle={chromeStyle}
+          progressStyle={progressStyle}
         />,
         { reloadPolicy: loaded.reloadPolicy },
       );

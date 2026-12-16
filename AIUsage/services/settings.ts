@@ -34,7 +34,7 @@ export type AppDisplaySettings = {
   widgetChromeStyle: WidgetChromeStyle;
   /** @deprecated 保留以兼容旧数据与单测 */
   widgetClearHomeScreen: boolean;
-  /** 单账号小组件的额度进度画法：ring = 圆圈，bar = 长条。 */
+  /** 小组件（单账号与多账号看板）的额度进度画法：ring = 圆圈，bar = 长条。 */
   widgetProgressStyle: WidgetProgressStyle;
 };
 

@@ -6,7 +6,8 @@ import { parseWidgetFamily } from "../family";
 import { providerMeta, type ProviderId, type UsageWindowView } from "../../models";
 import { WidgetProgress } from "../WidgetProgress";
 import { DeepseekDashboardBalanceRow } from "../deepseek-layouts";
-import type { WidgetChromeStyle } from "../chrome-style";
+import type { WidgetChromeStyle, WidgetProgressStyle } from "../chrome-style";
+import { UsageRing } from "../RingLayouts";
 import { widgetTheme as C } from "../transparent";
 import { workbuddyDashboardCredits } from "./workbuddy-credits";
 import { dashboardWindowTitle } from "./window-titles";
@@ -19,6 +20,11 @@ import {
   type DashboardAccount,
   type DashboardPlan,
 } from "./model";
+
+/** 看板显示偏好 + 进度样式（圆圈 / 长条），随 display 一路传到 AccountCell。 */
+type DashboardDisplay = DashboardWidgetDisplayPreferences & {
+  progressStyle?: WidgetProgressStyle;
+};
 
 // Match the body area of two quota rows; the badge/account header stays outside it.
 const TWO_WINDOW_CONTENT_HEIGHT = { compact: 43, regular: 49 } as const;
@@ -144,11 +150,74 @@ function WindowRow(props: {
   );
 }
 
+/** 圆圈样式：一个账号的 1–2 个额度并排，圈内为已用百分比，右侧为短标题与重置倒计时。 */
+function RingWindowsRow(props: {
+  provider: ProviderId;
+  windows: UsageWindowView[];
+  width: number;
+  compact: boolean;
+  chromeStyle?: WidgetChromeStyle;
+}) {
+  const shadow = C.textShadow;
+  const count = Math.max(1, props.windows.length);
+  const gap = 6;
+  const itemWidth = (props.width - gap * (count - 1)) / count;
+  const ringSize = props.compact ? 34 : 40;
+  return (
+    <HStack spacing={gap} frame={{ width: props.width }}>
+      {props.windows.map((window) => {
+        const countdown = formatResetCountdown(window.resetAt);
+        return (
+          <HStack
+            key={window.id}
+            spacing={5}
+            frame={{ width: itemWidth, alignment: "leading" }}
+          >
+            <UsageRing
+              usedPercent={window.usedPercent}
+              remainingPercent={window.remainingPercent}
+              size={ringSize}
+              lineWidth={props.compact ? 4 : 5}
+              fontSize={props.compact ? 9.5 : 11}
+              chromeStyle={props.chromeStyle}
+            />
+            <VStack alignment="leading" spacing={1}>
+              <Text
+                font={11}
+                fontWeight="semibold"
+                foregroundStyle={C.primary}
+                lineLimit={1}
+                minScaleFactor={0.7}
+                {...(shadow ? { shadow } : {})}
+              >
+                {dashboardWindowTitle(props.provider, window.label)}
+              </Text>
+              {countdown ? (
+                <Text
+                  font={9}
+                  fontWeight="medium"
+                  monospacedDigit
+                  foregroundStyle={C.secondary}
+                  lineLimit={1}
+                  minScaleFactor={0.7}
+                  {...(shadow ? { shadow } : {})}
+                >
+                  {countdown}
+                </Text>
+              ) : null}
+            </VStack>
+          </HStack>
+        );
+      })}
+    </HStack>
+  );
+}
+
 function AccountCell(props: {
   account: DashboardAccount;
   width: number;
   compact: boolean;
-  display: DashboardWidgetDisplayPreferences;
+  display: DashboardDisplay;
   chromeStyle?: WidgetChromeStyle;
 }) {
   const meta = providerMeta(props.account.provider);
@@ -169,7 +238,15 @@ function AccountCell(props: {
         width={props.width} hasError={props.account.source === "error"} chromeStyle={props.chromeStyle} />
       <VStack alignment="leading" spacing={props.compact ? 3 : 7}
         frame={{ maxWidth: "infinity", minHeight: contentHeight, alignment: "center" }}>
-        {windows.map((window) => (
+        {props.display.progressStyle !== "bar" && !fixedInformation ? (
+          <RingWindowsRow
+            provider={props.account.provider}
+            windows={windows}
+            width={props.width}
+            compact={props.compact}
+            chromeStyle={props.chromeStyle}
+          />
+        ) : windows.map((window) => (
           <WindowRow
             key={window.id}
             provider={props.account.provider}
@@ -275,7 +352,7 @@ function SmallDashboard(props: {
   plan: DashboardPlan;
   width: number;
   hasErrors?: boolean;
-  display: DashboardWidgetDisplayPreferences;
+  display: DashboardDisplay;
   chromeStyle?: WidgetChromeStyle;
 }) {
   const padding = 12;
@@ -321,7 +398,7 @@ function MediumDashboard(props: {
   plan: DashboardPlan;
   width: number;
   hasErrors?: boolean;
-  display: DashboardWidgetDisplayPreferences;
+  display: DashboardDisplay;
   chromeStyle?: WidgetChromeStyle;
 }) {
   const padding = 14;
@@ -382,7 +459,7 @@ function LargeDashboard(props: {
   plan: DashboardPlan;
   width: number;
   hasErrors?: boolean;
-  display: DashboardWidgetDisplayPreferences;
+  display: DashboardDisplay;
   chromeStyle?: WidgetChromeStyle;
 }) {
   const padding = 16;
@@ -524,7 +601,7 @@ function SparseLargeDashboard(props: {
   plan: DashboardPlan;
   width: number;
   hasErrors?: boolean;
-  display: DashboardWidgetDisplayPreferences;
+  display: DashboardDisplay;
   chromeStyle?: WidgetChromeStyle;
   slotCount?: 8 | 12;
 }) {
@@ -653,9 +730,13 @@ export function DashboardWidgetView(props: {
   hasErrors?: boolean;
   display?: DashboardWidgetDisplayPreferences;
   chromeStyle?: WidgetChromeStyle;
+  progressStyle?: WidgetProgressStyle;
 }) {
   const family = parseWidgetFamily(props.family);
-  const display = props.display || readDashboardWidgetPreferences().display;
+  const display: DashboardDisplay = {
+    ...(props.display || readDashboardWidgetPreferences().display),
+    progressStyle: props.progressStyle,
+  };
   if (!family) {
     return <EmptyDashboard message="暂不支持此小组件尺寸" />;
   }
