@@ -345,3 +345,110 @@ test("測試隔離：上一個案例未手動還原，這裡仍是原生環境",
   assert.equal(Date.now, NATIVE_NOW)
   assert.equal("Storage" in globalThis, false)
 })
+
+// ─────────────────────────────────────────────
+// 官方時間備援（API 為準，待定才補）
+// ─────────────────────────────────────────────
+
+const bahrain = { circuitId: "bahrain", circuitName: "Bahrain International Circuit", Location: { locality: "Sakhir", country: "Bahrain", lat: "26.03", long: "50.51" } }
+/** 2027 巴林（衝刺週末）：API 只給日期；排位賽另外帶 API 自己的時間 */
+const bahrain2027 = (extra = {}) => ({
+  season: "2027", round: "1", raceName: "Bahrain Grand Prix", date: "2027-03-14", Circuit: bahrain,
+  FirstPractice: { date: "2027-03-12" }, SprintQualifying: { date: "2027-03-12" },
+  Sprint: { date: "2027-03-13" }, Qualifying: { date: "2027-03-13", time: "16:30:00Z" }, ...extra,
+})
+const startOf = (race, key) => race.sessions.find(s => s.key === key)
+
+test("官方時間：待定的節次補上 FIA 時間，API 已有時間的節次以 API 為準", () => {
+  const r = f1.withOfficialTimes(f1.parseRace(bahrain2027()))
+  assert.equal(startOf(r, "fp1").start, T("2027-03-12T11:30:00Z"))
+  assert.equal(startOf(r, "sq").start, T("2027-03-12T15:30:00Z"))
+  assert.equal(startOf(r, "sprint").start, T("2027-03-13T12:00:00Z"))
+  assert.equal(startOf(r, "quali").start, T("2027-03-13T16:30:00Z"), "API 的 16:30 不被表上的 16:00 蓋掉")
+  assert.equal(r.raceStart, T("2027-03-14T15:00:00Z"))
+  assert.ok(r.sessions.every(s => s.hasTime))
+  assert.deepEqual(r.sessions.map(s => s.key), ["fp1", "sq", "sprint", "quali", "race"])
+})
+
+test("官方時間：同一站次但正賽日期不同（賽程異動）時不補", () => {
+  const r = f1.withOfficialTimes(tbcRace()) // 2027 第 1 站但日期是 3/7 的澳洲
+  assert.ok(r.sessions.every(s => !s.hasTime))
+})
+
+test("官方時間：週末賽制和表不同的節次不動，其餘照補", () => {
+  const raw = bahrain2027({ round: "2", date: "2027-03-21", FirstPractice: { date: "2027-03-19" }, SprintQualifying: { date: "2027-03-19" }, Sprint: undefined, Qualifying: { date: "2027-03-20" } })
+  const r = f1.withOfficialTimes(f1.parseRace(raw))
+  assert.equal(startOf(r, "fp1").start, T("2027-03-19T13:30:00Z"))
+  assert.equal(startOf(r, "sq").hasTime, false, "第 2 站是一般週末，表裡沒有衝刺排位")
+  assert.equal(startOf(r, "quali").start, T("2027-03-20T17:00:00Z"))
+})
+
+test("官方時間：快取存 API 原樣，讀出時才補；API 之後有時間就改用 API", async () => {
+  const env = setup({ now: "2026-12-16T09:00:00Z", route: () => ({ MRData: { RaceTable: { Races: [bahrain2027()] } } }) })
+  const first = await f1.loadSchedule(2027)
+  assert.equal(startOf(first.data[0], "fp1").start, T("2027-03-12T11:30:00Z"))
+  assert.equal(Storage.get("f1w:schedule:2027").v[0].sessions[0].hasTime, false, "快取裡仍是 API 的待定")
+  env.setRoute(() => ({ MRData: { RaceTable: { Races: [bahrain2027({ FirstPractice: { date: "2027-03-12", time: "11:00:00Z" } })] } } }))
+  env.advance(13 * H)
+  const later = await f1.loadSchedule(2027)
+  assert.equal(startOf(later.data[0], "fp1").start, T("2027-03-12T11:00:00Z"), "API 改了時間就跟著 API")
+})
+
+// ─────────────────────────────────────────────
+// 翻看其他站
+// ─────────────────────────────────────────────
+
+/** 三站：3/7、3/14、3/21（正賽 05:00Z），現在是 3/10 → 本站是第 2 站 */
+const season = [7, 14, 21].map((d, i) =>
+  f1.parseRace({ season: "2027", round: String(i + 1), raceName: `GP ${i + 1}`, date: `2027-03-${String(d).padStart(2, "0")}`, time: "05:00:00Z", Circuit: circuit }),
+)
+const NOW = T("2027-03-10T00:00:00Z")
+const pickOf = r => ({ season: r.season, round: r.round, at: NOW })
+
+test("翻站：本站往前、往後一站；回到本站或按「本站」時清除", () => {
+  assert.deepEqual(f1.browseTarget(season, NOW, null, "prev"), pickOf(season[0]))
+  assert.deepEqual(f1.browseTarget(season, NOW, null, "next"), pickOf(season[2]))
+  assert.equal(f1.browseTarget(season, NOW, pickOf(season[2]), "prev"), null)
+  assert.equal(f1.browseTarget(season, NOW, pickOf(season[0]), "now"), null)
+})
+
+test("翻站：到頭了維持原樣；季末沒有下一站時，往前是最後一站", () => {
+  assert.deepEqual(f1.browseTarget(season, NOW, pickOf(season[2]), "next"), pickOf(season[2]))
+  assert.deepEqual(f1.browseTarget(season, NOW, pickOf(season[0]), "prev"), pickOf(season[0]))
+  const after = T("2027-04-01T00:00:00Z")
+  const v = f1.browseView(season, after, null)
+  assert.equal(v.index, 3, "本站位置在最後一站之後")
+  assert.equal(f1.browseTarget(season, after, null, "next"), null)
+  assert.equal(f1.browseTarget(season, after, null, "prev").round, 3)
+})
+
+test("翻站：看過去的比賽，下一節停在已結束的正賽、不算進行中", () => {
+  const past = season[0]
+  const st = f1.stateForRace(past, f1.computeState(season, NOW), NOW)
+  assert.equal(st.next.key, "race")
+  assert.equal(st.live, false)
+  assert.equal(st.weekend, false)
+  assert.ok(f1.raceFinished(past, NOW))
+  assert.ok(!f1.raceFinished(season[1], NOW))
+})
+
+test("翻站：按鈕記下的站 1 小時後自動失效，回到本站", async () => {
+  const env = setup({ now: "2027-03-10T00:00:00Z", route: () => ({ MRData: { RaceTable: { Races: season.map(r => ({
+    season: "2027", round: String(r.round), raceName: r.raceName, date: new Date(r.raceStart).toISOString().slice(0, 10), time: "05:00:00Z", Circuit: circuit,
+  })) } } }) })
+  await f1.browse("next")
+  assert.equal(f1.readPick(Date.now()).round, 3)
+  env.advance(59 * 60e3)
+  assert.equal(f1.readPick(Date.now()).round, 3)
+  env.advance(2 * 60e3)
+  assert.equal(f1.readPick(Date.now()), null)
+  await f1.browse("now")
+  assert.equal(Storage.get("f1w:pick"), null)
+})
+
+test("城市：中文用台灣譯名，英文或表裡沒有時用 API 的地名", () => {
+  const r = f1.parseRace(bahrain2027())
+  assert.equal(f1.cityName(r, "zh"), "薩基爾")
+  assert.equal(f1.cityName(r, "en"), "Sakhir")
+  assert.equal(f1.cityName({ ...r, circuitId: "new_track" }, "zh"), "Sakhir")
+})

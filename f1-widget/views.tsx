@@ -1,6 +1,7 @@
 // views.tsx — 各尺寸 Widget 的畫面
 import {
   AccessoryWidgetBackground,
+  Button,
   Circle,
   DateLabel,
   HStack,
@@ -17,6 +18,7 @@ import {
 } from "scripting"
 
 import {
+  BrowseDir,
   Config,
   DriverRow,
   HOUR,
@@ -27,6 +29,7 @@ import {
   TeamRow,
   Weather,
   WeekendState,
+  cityName,
   dayDiff,
   driverCode,
   flag,
@@ -46,6 +49,7 @@ import {
   teamShort,
   weatherSymbol,
 } from "./f1"
+import { BrowseRaceIntent } from "./app_intents"
 import { trackPoints } from "./tracks"
 
 // ─────────────────────────────────────────────
@@ -74,7 +78,16 @@ export interface WidgetData {
   updatedAt: number
   nextSeasonYear: number | null
   seasonOver: boolean // 本季正賽已確定全部結束（賽程抓不到時為 false）
+  browse: { active: boolean; canPrev: boolean; canNext: boolean } | null // 中、大尺寸的翻站按鈕；active = 正在看別站
   error: boolean // 沒有任何可顯示的資料
+}
+
+/** 積分標題：積分的賽季和畫面上的比賽不同（休賽季）時加上年份，例如「2026 車手積分」 */
+function standingsTitle(data: WidgetData, kind: "drivers" | "teams"): string {
+  const s = t(data.cfg.lang)
+  const base = kind === "drivers" ? s.drivers : s.teams
+  const season = (kind === "drivers" ? data.drivers : data.teams)?.season
+  return season && season !== data.state.race?.season ? `${season} ${base}` : base
 }
 
 /** 有下一場（或進行中的）比賽可顯示 */
@@ -305,6 +318,13 @@ function Countdown({
   font: number
   alignment?: "leading" | "trailing" | "center"
 }) {
+  if (isFinished(data, session)) {
+    return (
+      <Text font={font} fontWeight="bold" foregroundStyle="secondaryLabel" lineLimit={1} minScaleFactor={0.5}>
+        {t(data.cfg.lang).finished}
+      </Text>
+    )
+  }
   if (!session.hasTime) {
     return (
       <Text font={font} fontWeight="bold" lineLimit={1} minScaleFactor={0.5} widgetAccentable>
@@ -329,11 +349,21 @@ function Countdown({
   )
 }
 
-/** 「下一節 · FP1」或紅色「● FP1 進行中」；withTime 會在後面接上開始時間 */
+/** 節次已結束（翻看過去的比賽時，下一節會停在已結束的正賽） */
+const isFinished = (data: WidgetData, se: Session) => !!data.state.race && sessionCutoff(data.state.race, se) <= data.now
+
+/** 「下一節 · FP1」或紅色「● FP1 進行中」；withTime 會在後面接上開始時間；已結束的比賽顯示「正賽 · 週日 3/14 23:00」 */
 function NextLabel({ data, session, font = 11, withTime = false }: { data: WidgetData; session: Session; font?: number; withTime?: boolean }) {
   const s = t(data.cfg.lang)
   const name = sessionLabel(session.key, data.cfg.lang)
   const when = withTime ? ` · ${fmtWhen(session, data.cfg.lang, data.now)}` : ""
+  if (isFinished(data, session)) {
+    return (
+      <Text font={font} foregroundStyle="secondaryLabel" lineLimit={1} minScaleFactor={0.8}>
+        {`${name} · ${fmtWhen(session, data.cfg.lang, data.now)}`}
+      </Text>
+    )
+  }
   if (isSessionLive(session, data.now)) {
     return (
       <HStack spacing={4}>
@@ -354,10 +384,11 @@ function NextLabel({ data, session, font = 11, withTime = false }: { data: Widge
 /** 節次狀態：是否進行中、是否為下一節、文字顏色（已結束變淡） */
 function sessionStatus(se: Session, data: WidgetData) {
   const done = sessionCutoff(data.state.race!, se) <= data.now
-  const isNext = data.state.next?.key === se.key
+  const isNext = data.state.next?.key === se.key && !done
   return {
     live: isSessionLive(se, data.now),
     isNext,
+    done,
     color: done ? "tertiaryLabel" : isNext ? "label" : "secondaryLabel",
   }
 }
@@ -365,7 +396,7 @@ function sessionStatus(se: Session, data: WidgetData) {
 function roundLine(data: WidgetData): string {
   const s = t(data.cfg.lang)
   const race = data.state.race!
-  const prefix = data.nextSeasonYear ? `${s.nextSeason(data.nextSeasonYear)} · ` : ""
+  const prefix = data.nextSeasonYear === race.season ? `${s.nextSeason(race.season)} · ` : ""
   return `${flag(race.country)} ${prefix}${s.roundShort(race.round)} · ${fmtRange(race)}`
 }
 
@@ -389,7 +420,7 @@ function SmallRaceCard({ data }: { data: WidgetData }) {
           {gpName(race.raceName, data.cfg.lang)}
         </Text>
         <Text font={10} foregroundStyle="secondaryLabel" lineLimit={1}>
-          {race.locality}
+          {cityName(race, data.cfg.lang)}
         </Text>
         <Spacer />
         <NextLabel data={data} session={next} />
@@ -422,11 +453,17 @@ function MediumRaceCard({ data, width, height }: { data: WidgetData; width: numb
           {gpName(race.raceName, data.cfg.lang)}
         </Text>
         <Text font={10} foregroundStyle="secondaryLabel" lineLimit={1} frame={textFrame}>
-          {race.locality}
+          {cityName(race, data.cfg.lang)}
         </Text>
         <Spacer />
-        <NextLabel data={data} session={next} withTime />
-        <Countdown data={data} session={next} font={30} />
+        {/* 倒數和翻站按鈕同一列，按鈕靠右下 */}
+        <HStack alignment="bottom" spacing={4}>
+          <VStack alignment="leading" spacing={2} frame={{ maxWidth: "infinity", alignment: "leading" }}>
+            <NextLabel data={data} session={next} withTime />
+            <Countdown data={data} session={next} font={30} />
+          </VStack>
+          <NavButtons data={data} />
+        </HStack>
       </VStack>
       <TrackMap race={race} width={trackW} height={trackH} lineWidth={3.2} />
     </ZStack>
@@ -439,7 +476,7 @@ function ScheduleList({ data, font = 12 }: { data: WidgetData; font?: number }) 
   return (
     <VStack alignment="leading" spacing={0} frame={FILL}>
       {data.state.race!.sessions.map(se => {
-        const { live, isNext, color } = sessionStatus(se, data)
+        const { live, isNext, done, color } = sessionStatus(se, data)
         return (
           <HStack spacing={4} frame={FILL}>
             <RoundedRectangle
@@ -449,7 +486,7 @@ function ScheduleList({ data, font = 12 }: { data: WidgetData; font?: number }) 
               widgetAccentable={isNext}
             />
             <Text font={font} fontWeight={isNext ? "bold" : "medium"} foregroundStyle={color} lineLimit={1}>
-              {sessionLabel(se.key, lang, true)}
+              {`${done ? "✓ " : ""}${sessionLabel(se.key, lang, true)}`}
             </Text>
             <Spacer />
             {live ? (
@@ -477,7 +514,7 @@ function SessionChips({ data }: { data: WidgetData }) {
   return (
     <HStack spacing={5}>
       {data.state.race!.sessions.map(se => {
-        const { live, isNext, color } = sessionStatus(se, data)
+        const { live, isNext, done, color } = sessionStatus(se, data)
         return (
           <VStack
             alignment="leading"
@@ -488,7 +525,7 @@ function SessionChips({ data }: { data: WidgetData }) {
           >
             <HStack spacing={3}>
               <Text font={10} fontWeight="bold" foregroundStyle={isNext ? F1_RED : color} lineLimit={1} minScaleFactor={0.7} widgetAccentable={isNext}>
-                {sessionLabel(se.key, lang, true)}
+                {`${done ? "✓ " : ""}${sessionLabel(se.key, lang, true)}`}
               </Text>
               <Text font={10} foregroundStyle={color} lineLimit={1} minScaleFactor={0.7}>
                 {fmtDay(se.start, lang, data.now)}
@@ -513,9 +550,40 @@ function resultTitle(data: WidgetData, short = false): string {
 function Footer({ data }: { data: WidgetData }) {
   const s = t(data.cfg.lang)
   return (
-    <Text font={9} foregroundStyle="tertiaryLabel" lineLimit={1}>
-      {`${data.stale ? s.stale + " · " : ""}${s.updated} ${fmtTime(data.updatedAt)} · jolpica-f1${data.weather ? " · Open-Meteo" : ""}`}
-    </Text>
+    <HStack spacing={4}>
+      <Text font={9} foregroundStyle="tertiaryLabel" lineLimit={1} minScaleFactor={0.8} frame={{ maxWidth: "infinity", alignment: "leading" }}>
+        {`${data.stale ? s.stale + " · " : ""}${s.updated} ${fmtTime(data.updatedAt)} · jolpica-f1${data.weather ? " · Open-Meteo" : ""}`}
+      </Text>
+      <NavButtons data={data} font={12} />
+    </HStack>
+  )
+}
+
+/**
+ * 上一站／回本站／下一站（參考 jimmy_niu1016 的 F1 Next Race Widget）。
+ * 回本站只在翻看別站時出現；到頭了的方向顯示淡色、不接受點按。
+ */
+function NavButtons({ data, font = 13 }: { data: WidgetData; font?: number }) {
+  const b = data.browse
+  if (!b) return null
+  const size = Math.round(font * 1.8)
+  const icon = (name: string, on: boolean) => (
+    <Image systemName={name} font={font} foregroundStyle={on ? "secondaryLabel" : "tertiaryLabel"} frame={{ width: size, height: size }} />
+  )
+  const btn = (dir: BrowseDir, name: string, on: boolean) =>
+    on ? (
+      <Button intent={BrowseRaceIntent(dir)} buttonStyle="plain">
+        {icon(name, true)}
+      </Button>
+    ) : (
+      icon(name, false)
+    )
+  return (
+    <HStack spacing={0}>
+      {btn("prev", "chevron.left", b.canPrev)}
+      {b.active ? btn("now", "arrow.uturn.backward", true) : null}
+      {btn("next", "chevron.right", b.canNext)}
+    </HStack>
   )
 }
 
@@ -614,7 +682,7 @@ export function MediumView({ data }: { data: WidgetData }) {
   let title: string
   let content: VirtualNode
   if (panel === "teams") {
-    title = s.teams
+    title = standingsTitle(data, "teams")
     content = <RowList data={data} items={teamItems(data, 0, 6, true)} fill />
   } else if (panel === "result") {
     title = resultTitle(data, true) // 窄欄只放國旗 + 「正賽結果」
@@ -623,7 +691,7 @@ export function MediumView({ data }: { data: WidgetData }) {
     title = s.schedule
     content = <ScheduleList data={data} />
   } else {
-    title = s.drivers
+    title = standingsTitle(data, "drivers")
     content = <RowList data={data} items={driverItems(data, 0, 6, { numbers: true })} fill />
   }
 
@@ -728,7 +796,7 @@ function LargeHeader({ data }: { data: WidgetData }) {
           {gpName(race.raceName, data.cfg.lang)}
         </Text>
         <Text font={10} foregroundStyle="secondaryLabel" lineLimit={1} minScaleFactor={0.8}>
-          {race.circuitName}
+          {[cityName(race, data.cfg.lang), race.circuitName].filter(Boolean).join(" · ")}
         </Text>
       </VStack>
       <TrackMap race={race} width={66} height={48} lineWidth={2.6} />
@@ -800,16 +868,16 @@ function TallStandings({ data }: { data: WidgetData }) {
 
   let children: VirtualNode[]
   if (mode === "teams") {
-    children = [title(s.teams), ...(teams.length ? teams.map(item => <Row item={item} font={14} fill />) : [empty])]
+    children = [title(standingsTitle(data, "teams")), ...(teams.length ? teams.map(item => <Row item={item} font={14} fill />) : [empty])]
   } else if (mode === "drivers") {
-    children = [title(s.drivers), ...(drivers.length ? pairedLines(drivers, 14) : [empty])]
+    children = [title(standingsTitle(data, "drivers")), ...(drivers.length ? pairedLines(drivers, 14) : [empty])]
   } else {
     // 賽後上方多了正賽結果，字級維持 12；平常 13
     const f = data.result ? 12 : 13
     children = [
-      title(s.drivers),
+      title(standingsTitle(data, "drivers")),
       ...(drivers.length ? pairedLines(drivers, f) : [empty]),
-      title(s.teams, 6),
+      title(standingsTitle(data, "teams"), 6),
       ...(teams.length ? pairedLines(teams, f) : [empty]),
     ]
   }
@@ -821,7 +889,6 @@ function TallStandings({ data }: { data: WidgetData }) {
 }
 
 export function LargeView({ data }: { data: WidgetData }) {
-  const s = t(data.cfg.lang)
   const race = hasRace(data)
   const mode = data.cfg.mode
   // 大尺寸最高約 394pt；特大尺寸（直式）約 610pt，用高度判斷，不依賴 iOS 回傳的尺寸名稱
@@ -859,7 +926,7 @@ export function LargeView({ data }: { data: WidgetData }) {
     const f = mode === "teams" ? font + 1 : font
     bottom = (
       <VStack alignment="leading" spacing={4} frame={FILL}>
-        <SectionTitle title={mode === "teams" ? s.teams : s.drivers} font={titleFont} />
+        <SectionTitle title={standingsTitle(data, mode === "teams" ? "teams" : "drivers")} font={titleFont} />
         <Columns
           fill
           left={<RowList data={data} items={items(0)} font={f} fill slots={half} />}
@@ -872,8 +939,8 @@ export function LargeView({ data }: { data: WidgetData }) {
       <Columns
         fill
         // 車手欄顯示姓氏：三字代碼在 168pt 欄寬裡會留下約 97pt 空白，和車隊欄不平衡
-        left={[<SectionTitle title={s.drivers} font={titleFont} />, <RowList data={data} items={driverItems(data, 0, rows, { full: true })} font={font} fill slots={rows} />]}
-        right={[<SectionTitle title={s.teams} font={titleFont} />, <RowList data={data} items={teamItems(data, 0, rows)} font={font} fill slots={rows} />]}
+        left={[<SectionTitle title={standingsTitle(data, "drivers")} font={titleFont} />, <RowList data={data} items={driverItems(data, 0, rows, { full: true })} font={font} fill slots={rows} />]}
+        right={[<SectionTitle title={standingsTitle(data, "teams")} font={titleFont} />, <RowList data={data} items={teamItems(data, 0, rows)} font={font} fill slots={rows} />]}
       />
     )
   }

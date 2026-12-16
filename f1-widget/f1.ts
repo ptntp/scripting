@@ -7,7 +7,7 @@
 
 const BASE = "https://api.jolpi.ca/ergast/f1"
 // jolpica 要求自訂 User-Agent（App 名稱 + 版本）
-const USER_AGENT = "ScriptingF1Widget/1.3 (Scripting iOS)"
+const USER_AGENT = "ScriptingF1Widget/1.5 (Scripting iOS)"
 const CACHE_PREFIX = "f1w:"
 
 export const MIN = 60 * 1000
@@ -241,6 +241,65 @@ export function parseRace(r: any): Race | null {
   }
 }
 
+// ─────────────────────────────────────────────
+// 官方時間備援
+// ─────────────────────────────────────────────
+
+// FIA 公布的各節開始時間（UTC）。jolpica 某一節只有日期、還沒有時間時才拿來補上；API 有時間一律以 API 為準
+// （賽季中改時間，API 會跟著更新，這份表不會）。
+// 2027：FIA 於 2026-12 公布；每一節都換算成賽道當地時間，和 motorsport.com、gpblog、RacingNews365 的報導核對過。
+// 每列：[站次, 衝刺週末 1/0, FP1, FP2 或衝刺排位, FP3 或衝刺賽, 排位賽, 正賽]，時間為 UTC "MM-DD HH:MM"
+const OFFICIAL_TIMES: Record<number, [number, number, string, string, string, string, string][]> = {
+  2027: [
+    [1, 1, "03-12 11:30", "03-12 15:30", "03-13 12:00", "03-13 16:00", "03-14 15:00"], // 巴林
+    [2, 0, "03-19 13:30", "03-19 17:00", "03-20 13:30", "03-20 17:00", "03-21 18:00"], // 沙烏地阿拉伯
+    [3, 1, "04-02 01:30", "04-02 05:30", "04-03 01:00", "04-03 05:00", "04-04 05:00"], // 澳洲
+    [4, 1, "04-09 02:30", "04-09 06:30", "04-10 02:00", "04-10 06:00", "04-11 06:00"], // 日本
+    [5, 0, "04-16 05:30", "04-16 09:00", "04-17 04:30", "04-17 08:00", "04-18 07:00"], // 中國
+    [6, 0, "04-30 17:30", "04-30 21:00", "05-01 16:30", "05-01 20:00", "05-02 20:00"], // 邁阿密
+    [7, 1, "05-21 16:30", "05-21 20:30", "05-22 16:00", "05-22 20:00", "05-23 19:00"], // 加拿大
+    [8, 1, "06-04 10:30", "06-04 14:30", "06-05 10:00", "06-05 14:00", "06-06 13:00"], // 摩納哥
+    [9, 0, "06-18 12:30", "06-18 16:00", "06-19 11:30", "06-19 15:00", "06-20 14:00"], // 葡萄牙
+    [10, 1, "07-02 11:30", "07-02 15:30", "07-03 11:00", "07-03 15:00", "07-04 14:00"], // 英國
+    [11, 0, "07-09 11:30", "07-09 15:00", "07-10 10:30", "07-10 14:00", "07-11 13:00"], // 奧地利
+    [12, 0, "07-23 11:30", "07-23 15:00", "07-24 10:30", "07-24 14:00", "07-25 13:00"], // 比利時
+    [13, 0, "07-30 11:30", "07-30 15:00", "07-31 10:30", "07-31 14:00", "08-01 13:00"], // 匈牙利
+    [14, 1, "09-03 10:30", "09-03 14:30", "09-04 10:00", "09-04 14:00", "09-05 13:00"], // 義大利
+    [15, 0, "09-10 11:30", "09-10 15:00", "09-11 10:30", "09-11 14:00", "09-12 13:00"], // 西班牙（馬德里）
+    [16, 0, "09-24 08:30", "09-24 12:00", "09-25 08:30", "09-25 12:00", "09-26 11:00"], // 亞塞拜然
+    [17, 0, "10-01 10:30", "10-01 14:00", "10-02 09:30", "10-02 13:00", "10-03 12:00"], // 土耳其
+    [18, 0, "10-08 09:30", "10-08 13:00", "10-09 09:30", "10-09 13:00", "10-10 12:00"], // 新加坡
+    [19, 0, "10-22 17:30", "10-22 21:00", "10-23 17:30", "10-23 21:00", "10-24 20:00"], // 美國
+    [20, 0, "10-29 17:30", "10-29 21:00", "10-30 17:30", "10-30 21:00", "10-31 20:00"], // 墨西哥城
+    [21, 1, "11-05 14:30", "11-05 18:30", "11-06 14:00", "11-06 18:00", "11-07 17:00"], // 聖保羅
+    [22, 0, "11-19 00:30", "11-19 04:00", "11-20 00:30", "11-20 04:00", "11-21 04:00"], // 拉斯維加斯（當地週六晚上）
+    [23, 1, "12-03 13:30", "12-03 17:30", "12-04 14:00", "12-04 18:00", "12-05 16:00"], // 卡達
+    [24, 1, "12-10 09:30", "12-10 13:30", "12-11 10:00", "12-11 14:00", "12-12 13:00"], // 阿布達比
+  ],
+}
+
+/**
+ * 用官方時間補上 API 時間待定的節次。只在站次相同、且正賽日期相差不到 1.5 天時採用，
+ * 避免賽程異動（取消、改期造成站次重排）後補錯站；週末賽制不同的節次（例如 API 是 FP2、表是衝刺排位）不動。
+ */
+export function withOfficialTimes(race: Race): Race {
+  const row = OFFICIAL_TIMES[race.season]?.find(r => r[0] === race.round)
+  if (!row || race.sessions.every(s => s.hasTime)) return race
+  const [, sprint, ...times] = row
+  const keys: SessionKey[] = sprint ? ["fp1", "sq", "sprint", "quali", "race"] : ["fp1", "fp2", "fp3", "quali", "race"]
+  const at = (mmddhhmm: string) => Date.parse(`${race.season}-${mmddhhmm.replace(" ", "T")}:00Z`)
+  if (Math.abs(at(times[4]) - race.raceStart) > 36 * HOUR) return race
+  const sessions = race.sessions
+    .map(s => {
+      const i = keys.indexOf(s.key)
+      if (s.hasTime || i < 0) return s
+      const start = at(times[i])
+      return { ...s, start, end: start + SESSION_MINUTES[s.key] * MIN, hasTime: true }
+    })
+    .sort((a, b) => a.start - b.start)
+  return { ...race, sessions, raceStart: sessions.find(s => s.key === "race")?.start ?? race.raceStart }
+}
+
 function lastConstructor(list: any[] | undefined): { id: string; name: string } {
   const c = list && list.length ? list[list.length - 1] : null
   return { id: String(c?.constructorId ?? ""), name: String(c?.name ?? "") }
@@ -250,12 +309,14 @@ function lastConstructor(list: any[] | undefined): { id: string; name: string } 
 // 讀取 API（含快取）
 // ─────────────────────────────────────────────
 
-export function loadSchedule(season: "current" | number): Promise<Loaded<Race[]>> {
-  return cached<Race[]>(`schedule:${season}`, maxAge(12 * HOUR), async () => {
+export async function loadSchedule(season: "current" | number): Promise<Loaded<Race[]>> {
+  const l = await cached<Race[]>(`schedule:${season}`, maxAge(12 * HOUR), async () => {
     const mr = await getMRData(`${season}.json?limit=50`)
     const races: any[] = mr.RaceTable?.Races ?? []
     return races.map(parseRace).filter((r): r is Race => r !== null)
   })
+  // 快取存的是 API 原樣；每次讀出時才補官方時間，API 之後補上時間就自動改用 API
+  return { ...l, data: l.data.map(withOfficialTimes) }
 }
 
 export function loadDriverStandings(ttlMs: number): Promise<Loaded<Standings<DriverRow>>> {
@@ -517,6 +578,93 @@ export function nextReloadDate(state: WeekendState, now: number, awaitingResult:
   return new Date(Math.max(target + 5 * 1000, earliest))
 }
 
+/** 節次全部結束 */
+export function raceFinished(race: Race, now: number): boolean {
+  return race.sessions.every(s => sessionCutoff(race, s) <= now)
+}
+
+/** 翻看其他站時的畫面狀態：下一節（全部結束就停在正賽）；正賽結果等其他欄位沿用本站 */
+export function stateForRace(race: Race, base: WeekendState, now: number): WeekendState {
+  const next = race.sessions.find(s => sessionCutoff(race, s) > now) ?? race.sessions[race.sessions.length - 1]
+  const upcoming = sessionCutoff(race, next) > now
+  return { ...base, race, next, live: isSessionLive(next, now), weekend: upcoming && now >= race.sessions[0].start - 12 * HOUR }
+}
+
+// ─────────────────────────────────────────────
+// 翻看其他站（中、大尺寸的按鈕）
+// ─────────────────────────────────────────────
+
+const PICK_KEY = CACHE_PREFIX + "pick"
+/** 翻看其他站的狀態保留 1 小時，之後自動回到本站 */
+export const PICK_TTL = HOUR
+
+export interface Pick {
+  season: number
+  round: number
+  at: number // 最後一次按鈕的時間
+}
+export type BrowseDir = "prev" | "next" | "now"
+
+export function readPick(now: number): Pick | null {
+  try {
+    const p = Storage.get<Pick>(PICK_KEY)
+    return p && now - p.at < PICK_TTL ? p : null
+  } catch {
+    return null
+  }
+}
+
+function writePick(p: Pick | null) {
+  try {
+    if (p) Storage.set(PICK_KEY, p)
+    else Storage.remove(PICK_KEY)
+  } catch {
+    // 寫不進去就維持原狀
+  }
+}
+
+export interface BrowseView {
+  races: Race[] // 依正賽時間排序
+  index: number // 目前顯示第幾站；季末沒有下一站時等於 races.length（在最後一站之後）
+  home: number // 本站（下一場比賽）的位置，規則同上
+  picked: Race | null // 正在翻看、且不是本站的比賽
+}
+
+export function browseView(races: Race[], now: number, pick: Pick | null): BrowseView {
+  const sorted = [...races].sort((a, b) => a.raceStart - b.raceStart)
+  const homeRace = computeState(sorted, now).race
+  const home = homeRace ? sorted.indexOf(homeRace) : sorted.length
+  const p = pick ? sorted.findIndex(r => r.season === pick.season && r.round === pick.round) : -1
+  return { races: sorted, index: p >= 0 ? p : home, home, picked: p >= 0 && p !== home ? sorted[p] : null }
+}
+
+/** 按一下之後要顯示哪一站；回到本站時傳回 null（清除），到頭了就維持原樣 */
+export function browseTarget(races: Race[], now: number, pick: Pick | null, dir: BrowseDir): Pick | null {
+  if (dir === "now") return null
+  const v = browseView(races, now, pick)
+  const j = v.index + (dir === "prev" ? -1 : 1)
+  if (j < 0 || j >= v.races.length) return v.picked ? pick : null
+  return j === v.home ? null : { season: v.races[j].season, round: v.races[j].round, at: now }
+}
+
+/** 可翻看的比賽：本季；本季已結束時加上下一季 */
+export async function browsableRaces(now: number): Promise<Race[]> {
+  const cur = (await loadSchedule("current")).data
+  if (!cur.length || !isSeasonOver(cur, now)) return cur
+  try {
+    return cur.concat((await loadSchedule(cur[0].season + 1)).data)
+  } catch {
+    return cur
+  }
+}
+
+/** 按鈕動作（在 app_intents 環境執行）：讀快取賽程 → 算出要顯示的站 → 記下來 */
+export async function browse(dir: BrowseDir): Promise<void> {
+  const now = Date.now()
+  const races = dir === "now" ? [] : await browsableRaces(now)
+  writePick(browseTarget(races, now, readPick(now), dir))
+}
+
 // ─────────────────────────────────────────────
 // 文字與格式
 // ─────────────────────────────────────────────
@@ -546,6 +694,7 @@ const STRINGS = {
     nextSeason: (y: number) => `${y} 賽季`,
     weatherSoon: "天氣預報將於賽前 15 天提供",
     tbc: "待定",
+    finished: "已結束",
     inDays: (n: number) => (n <= 0 ? "今天" : `${n} 天後`),
     week: ["週日", "週一", "週二", "週三", "週四", "週五", "週六"],
   },
@@ -573,6 +722,7 @@ const STRINGS = {
     nextSeason: (y: number) => `${y} season`,
     weatherSoon: "Forecast available 15 days before the race",
     tbc: "TBC",
+    finished: "Finished",
     inDays: (n: number) => (n <= 0 ? "Today" : `in ${n} ${n === 1 ? "day" : "days"}`),
     week: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
   },
@@ -741,6 +891,42 @@ const FLAGS: Record<string, string> = {
 }
 
 export const flag = (country: string) => FLAGS[country] ?? "🏁"
+
+// 賽道所在城市（台灣常用譯名）；英文或表裡沒有時用 API 的 locality
+const CITY_ZH: Record<string, string> = {
+  albert_park: "墨爾本",
+  shanghai: "上海",
+  suzuka: "鈴鹿",
+  bahrain: "薩基爾",
+  jeddah: "吉達",
+  miami: "邁阿密",
+  imola: "伊莫拉",
+  villeneuve: "蒙特婁",
+  monaco: "蒙地卡羅",
+  catalunya: "巴塞隆納",
+  madring: "馬德里",
+  red_bull_ring: "史匹柏格",
+  silverstone: "銀石",
+  spa: "斯帕",
+  hungaroring: "布達佩斯",
+  zandvoort: "贊德沃特",
+  monza: "蒙札",
+  baku: "巴庫",
+  marina_bay: "濱海灣",
+  americas: "奧斯汀",
+  rodriguez: "墨西哥城",
+  interlagos: "聖保羅",
+  vegas: "拉斯維加斯",
+  losail: "路賽爾",
+  yas_marina: "亞斯碼頭",
+  portimao: "波爾蒂芒",
+  istanbul: "伊斯坦堡",
+  sepang: "雪邦",
+}
+
+export function cityName(race: Race, lang: Lang): string {
+  return (lang === "zh" && CITY_ZH[race.circuitId]) || race.locality
+}
 
 // 車隊色：取自 FastF1（MIT License）plotting/constants.json 的 2026 "official" 色。
 // 依車隊名稱關鍵字比對（同 FastF1 做法；車隊改名時 constructorId 可能沿用舊值，名稱較可靠），比不到再用 ID。

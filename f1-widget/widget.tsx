@@ -5,8 +5,11 @@ import {
   HOUR,
   Loaded,
   MIN,
+  PICK_TTL,
+  Race,
   RaceResult,
   WeekendState,
+  browseView,
   computeState,
   isSeasonOver,
   loadDriverStandings,
@@ -16,6 +19,8 @@ import {
   loadWeather,
   nextReloadDate,
   parseConfig,
+  readPick,
+  stateForRace,
   weatherInRange,
 } from "./f1"
 
@@ -48,7 +53,7 @@ function widgetSize(family: string): { width: number; height: number } {
   return FALLBACK_SIZE[family] ?? FALLBACK_SIZE.systemMedium
 }
 
-async function buildData(family: string): Promise<{ data: WidgetData; reload: Date }> {
+async function buildData(family: string): Promise<{ data: WidgetData; reload: Date; live: boolean; weekend: boolean }> {
   const cfg = parseConfig(Widget.parameter)
   const now = Date.now()
   const isAccessory = family.startsWith("accessory")
@@ -64,6 +69,7 @@ async function buildData(family: string): Promise<{ data: WidgetData; reload: Da
     fetchedTimes.push(l.fetchedAt)
   }
   let state: WeekendState = computeState([], now)
+  let races: Race[] = [] // 可翻看的比賽：本季，本季結束時再加下一季
   let seasonOver = false
   let nextSeasonYear: number | null = null
 
@@ -71,6 +77,7 @@ async function buildData(family: string): Promise<{ data: WidgetData; reload: Da
   try {
     const sched = await loadSchedule("current")
     used(sched)
+    races = sched.data
     state = computeState(sched.data, now)
     seasonOver = isSeasonOver(sched.data, now)
 
@@ -81,6 +88,7 @@ async function buildData(family: string): Promise<{ data: WidgetData; reload: Da
         const ns = await loadSchedule(season + 1)
         if (ns.data.length) {
           used(ns)
+          races = races.concat(ns.data)
           state = { ...computeState(ns.data, now), lastRace: state.lastRace, showResult: state.showResult }
           nextSeasonYear = season + 1
         }
@@ -90,6 +98,16 @@ async function buildData(family: string): Promise<{ data: WidgetData; reload: Da
     }
   } catch {
     // 賽程抓不到且沒有快取
+  }
+
+  // 翻看其他站：只有中、大尺寸有按鈕；小尺寸與鎖定畫面一律顯示本站
+  const home = state
+  const pick = (isMedium || isLarge) && races.length ? readPick(now) : null
+  let browse: WidgetData["browse"] = null
+  if ((isMedium || isLarge) && races.length) {
+    const v = browseView(races, now, pick)
+    if (v.picked) state = stateForRace(v.picked, home, now)
+    browse = { active: !!v.picked, canPrev: v.index > 0, canNext: v.index < v.races.length - 1 }
   }
 
   // 2. 依尺寸與參數只抓畫面會用到的資料
@@ -137,12 +155,15 @@ async function buildData(family: string): Promise<{ data: WidgetData; reload: Da
     updatedAt: fetchedTimes.length ? Math.min(...fetchedTimes) : now,
     nextSeasonYear,
     seasonOver,
+    browse,
     // 只要還有任何一種資料能顯示，就不蓋成錯誤畫面
     error: !state.race && !seasonOver && !drivers && !teams && !raceResult,
   }
 
-  const reload = data.error ? new Date(now + 15 * MIN) : nextReloadDate(state, now, awaitingResult)
-  return { data, reload }
+  let reload = data.error ? new Date(now + 15 * MIN) : nextReloadDate(home, now, awaitingResult)
+  // 翻看其他站時，到期那一刻重新整理，回到本站
+  if (browse?.active && pick) reload = new Date(Math.min(reload.getTime(), pick.at + PICK_TTL + 5 * 1000))
+  return { data, reload, live: home.live, weekend: home.weekend }
 }
 
 function viewFor(family: string, data: WidgetData) {
@@ -174,10 +195,10 @@ function viewFor(family: string, data: WidgetData) {
 
 async function run() {
   const family = String(Widget.family)
-  const { data, reload } = await buildData(family)
+  const { data, reload, live, weekend } = await buildData(family)
   Widget.present(viewFor(family, data), {
     reloadPolicy: { policy: "after", date: reload },
-    relevance: { score: data.state.live ? 1 : data.state.weekend ? 0.7 : 0.1 },
+    relevance: { score: live ? 1 : weekend ? 0.7 : 0.1 },
   })
 }
 
