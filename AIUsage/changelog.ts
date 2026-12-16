@@ -6,6 +6,13 @@ export type ChangelogEntry = {
 
 export const CHANGELOG = [
   {
+    version: "1.9.0-ptntp.3",
+    date: "2026-12-16",
+    changes: [
+      "平台顺序改为 Claude、Codex 优先：用量页、账号列表与多账号看板都把 Claude 排第一、Codex 第二。",
+    ],
+  },
+  {
     version: "1.9.0-ptntp.2",
     date: "2026-12-16",
     changes: [

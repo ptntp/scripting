@@ -13,7 +13,7 @@
   },
   "permissions": null,
   "name": "AI Usage",
-  "version": "1.9.0-ptntp.2",
+  "version": "1.9.0-ptntp.3",
   "icon": "chart.bar.doc.horizontal.fill",
   "intentInputTypes": [],
   "remoteResource": {

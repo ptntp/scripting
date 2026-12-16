@@ -1,9 +1,9 @@
 import type { Color } from "scripting";
 
 export const PROVIDER_IDS = [
+  "claude",
   "codex",
   "grok",
-  "claude",
   "cursor",
   "kimi",
   "copilot",
