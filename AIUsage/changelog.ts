@@ -6,6 +6,14 @@ export type ChangelogEntry = {
 
 export const CHANGELOG = [
   {
+    version: "1.9.0-ptntp.2",
+    date: "2026-12-16",
+    changes: [
+      "新增圆圈进度样式（仿 Claude 官方小组件）：单账号小组件与多账号看板都把额度画成圆圈，圈内为已用百分比；可在设置 → 小组件 → 进度样式切回长条。",
+      "移除 Antigravity 平台。",
+    ],
+  },
+  {
     version: "1.9.0",
     date: "2026-10-30",
     changes: [
