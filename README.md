@@ -8,6 +8,7 @@
 | --- | --- |
 | [`f1-widget/`](f1-widget/) | F1 小工具：下一節倒數、賽道路線圖、比賽週末賽程與天氣、積分榜、正賽結果（主畫面＋鎖定畫面） |
 | [`BahaCheck/`](BahaCheck/) | Baha Check：巴哈姆特每日自動簽到，並自動執行公會簽到、動畫瘋答題、廣告雙倍。小型顯示簽到狀態與連續天數，中型另外顯示其他三項；也能用捷徑每天定時執行 |
+| [`MozeCheck/`](MozeCheck/) | MOZE Check：MOZE 記帳每日自動簽到。小型顯示簽到狀態與連續天數，中型另外顯示最長連續、星星餘額與下次獎勵；也能用捷徑每天定時執行 |
 | [`ControlDCheck/`](ControlDCheck/) | ControlD Check：Control D 封鎖比例與查詢統計、端點在線狀態、最常被擋的網域，並檢查這支 iPhone 的 DNS 是否走 Control D（主畫面小／中／大＋鎖定畫面） |
 | [`LinkilaShort/`](LinkilaShort/) | Linkila 短網址：在 Safari 等 App 按「分享」就把網頁縮短成 Linkila 短網址並自動拷貝，可先去除追蹤碼、抓網頁標題、分享時挑選網域與自訂短碼；也能在捷徑中使用 |
 | [`userscripts/`](userscripts/) | 瀏覽器 userscript（Tampermonkey）：X 追蹤狀態標記，在貼文頭像上標示你是否追蹤對方 |
@@ -28,6 +29,7 @@
 https://github.com/ptntp/scripting/tree/main/f1-widget
 https://github.com/ptntp/scripting/tree/main/IPCheck
 https://github.com/ptntp/scripting/tree/main/BahaCheck
+https://github.com/ptntp/scripting/tree/main/MozeCheck
 https://github.com/ptntp/scripting/tree/main/ControlDCheck
 https://github.com/ptntp/scripting/tree/main/LinkilaShort
 https://github.com/ptntp/scripting/tree/main/AIUsage
@@ -56,6 +58,15 @@ https://raw.githubusercontent.com/ptntp/scripting/main/IPCheck/surge/ipcheck-rad
 5. 帳密被拒時，小工具當天不會在背景重試登入（避免帳號被鎖），修正後點小工具或在 App 內按「立即簽到」即可。
 6. 不靠小工具也能每天自動跑：在「捷徑」App →「自動化」→ 新增「特定時間」（每天）、選「立即執行」，動作加入 Scripting 的「執行腳本」並選 Baha Check。它不開畫面，直接簽到、公會、答題、廣告雙倍（廣告會等約 30 秒），完成後發通知並把結果以文字回傳；輸入文字 `silent` 或「靜音」就不發通知。建議設兩個時間，例如 00:10 和 12:00：答案文章通常白天才公布，第二次會補答題，也會補領上次被中斷的廣告。
 7. 如果「執行腳本」的腳本清單裡找不到 Baha Check，先在 Scripting 編輯器點上方的腳本名稱打開 Intent 設定，勾選 **Text**。清單整個是空的時，改用「打開 URL」動作開啟 `scripting://run/Baha%20Check?action=run`：會打開 App 並自動全部執行（需要手機解鎖）。
+
+## MOZE Check 使用方式
+
+1. 用 Surge 抓 MOZE 的請求：MITM 主機名稱要包含 `sync.moze.app`，打開擷取後到 MOZE 開啟簽到頁。在最近請求找到 `sync.moze.app/api/v1/check-ins`，進請求詳情拷貝「請求標頭」。
+2. 開啟 MOZE Check，按「從剪貼簿貼上請求標頭」，會自動取出 `session-token`、`uuid`、`identity-token` 與 `user-agent`。也可以貼 cURL 或 Surge 匯出的 `model.json` 內容。這些值只存在 iPhone 的 Keychain，不會寫進這個 repo。
+3. 按「立即簽到」確認可用：會顯示連續簽到天數、星星餘額與下次獎勵。今天已經在 MOZE 簽過也不會出錯，只會顯示「已簽到」。
+4. 在主畫面加入 Scripting 的小工具並選 MOZE Check：每次更新時今天還沒簽到就自動簽到；失敗約 15 分鐘後再試，點小工具可以立即簽到。中型另外顯示最長連續、星星餘額、下次獎勵，有待領獎勵時提醒你開 MOZE 領取。
+5. 不靠小工具也能每天自動跑：在「捷徑」App →「自動化」→ 新增「特定時間」（每天，例如 00:10）、選「立即執行」，動作加入 Scripting 的「執行腳本」並選 MOZE Check。完成後發通知並把結果以文字回傳；輸入文字 `silent` 或「靜音」就不發通知。清單裡找不到 MOZE Check 時，先在 Scripting 編輯器點腳本名稱打開 Intent 設定，勾選 **Text**；清單整個是空的時，改用「打開 URL」開啟 `scripting://run/MOZE%20Check?action=run`。
+6. 簽到用手機時區的當地日期送出，出國時也跟著當地換日。小工具顯示「憑證失效」時（例如在 MOZE 登出或換了手機），重新抓一次請求標頭貼上即可，背景會停止重試直到更新憑證。
 
 ## ControlD Check 使用方式
 

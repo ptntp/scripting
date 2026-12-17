@@ -1,0 +1,13 @@
+{
+  "icon": "calendar.badge.checkmark",
+  "color": "#4C6EF5",
+  "name": "MOZE Check",
+  "version": "1.0.0",
+  "description": "MOZE 每日自動簽到：小工具更新時自動簽到，顯示連續天數、星星餘額與下次獎勵；也能用捷徑每天定時執行。session-token 等憑證只存在本機 Keychain。",
+  "localizedNames": {
+    "zh": "MOZE Check"
+  },
+  "localizedDescriptions": {
+    "zh": "MOZE 每日自動簽到：小工具更新時自動簽到，顯示連續天數、星星餘額與下次獎勵；也能用捷徑每天定時執行。session-token 等憑證只存在本機 Keychain。"
+  }
+}
