@@ -67,6 +67,7 @@ https://raw.githubusercontent.com/ptntp/scripting/main/IPCheck/surge/ipcheck-rad
 4. 在主畫面加入 Scripting 的小工具並選 MOZE Check：每次更新時今天還沒簽到就自動簽到；失敗約 15 分鐘後再試，點小工具可以立即簽到。中型另外顯示最長連續、星星餘額、下次獎勵，有待領獎勵時提醒你開 MOZE 領取。
 5. 不靠小工具也能每天自動跑：在「捷徑」App →「自動化」→ 新增「特定時間」（每天，例如 00:10）、選「立即執行」，動作加入 Scripting 的「執行腳本」並選 MOZE Check。完成後發通知並把結果以文字回傳；輸入文字 `silent` 或「靜音」就不發通知。清單裡找不到 MOZE Check 時，先在 Scripting 編輯器點腳本名稱打開 Intent 設定，勾選 **Text**；清單整個是空的時，改用「打開 URL」開啟 `scripting://run/MOZE%20Check?action=run`。
 6. 簽到用手機時區的當地日期送出，出國時也跟著當地換日。小工具顯示「憑證失效」時（例如在 MOZE 登出或換了手機），重新抓一次請求標頭貼上即可，背景會停止重試直到更新憑證。
+7. 也有 Surge 版：在 Surge 以網址安裝模組 `https://raw.githubusercontent.com/ptntp/self-rule/refs/heads/main/surge/moze-checkin.sgmodule`，打開 MOZE 一次就會自動取得憑證，每天定時簽到並通知（時間與通知方式可在模組參數調整）。兩邊可以同時使用，誰先簽到都可以。
 
 ## ControlD Check 使用方式
 
