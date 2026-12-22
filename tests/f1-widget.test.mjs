@@ -1,5 +1,5 @@
 // F1 Widget 資料層回歸測試（只測行為，不需安裝任何套件）
-// 執行：在 repo 根目錄 `node --test tests/`（需 Node 22.18+，原生支援 import .ts）
+// 執行：在 repo 根目錄 `node --test tests/*.mjs`（需 Node 22.18+，原生支援 import .ts）
 // 這個資料夾不在 f1-widget/ 內，不會被 Scripting 遠端來源同步到 iPhone。
 import { test, afterEach } from "node:test"
 import assert from "node:assert/strict"

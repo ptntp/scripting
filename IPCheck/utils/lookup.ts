@@ -1,5 +1,6 @@
 import { fetch } from "scripting"
-import { expandIPv6, fetchIPInfo, IPInfo } from "./ip"
+import { expandIPv6, fetchIPInfo } from "./ip"
+import type { IPInfo } from "./ip"
 import { sameIP, withTimeout } from "./geo"
 
 export interface LookupResult {
