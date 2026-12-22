@@ -95,7 +95,7 @@ https://raw.githubusercontent.com/ptntp/scripting/main/IPCheck/surge/ipcheck-rad
 1. 在主畫面加入 Scripting 小工具，選「特大」（直）或「大」尺寸，再選漢語拼音小卡。點右上角的〈 〉換頁。
 2. 小工具的 Parameter 填 `1` 或 `2` 就固定顯示那一頁、不顯示按鈕，可以各放一個疊成智慧型堆疊。
 3. 在 Scripting 打開腳本可以調整配色、拼讀範例、點任何位置換頁、整體大小與字體；設定存在本機，自動更新不會蓋掉。
-4. Scriptable 原版放在 [`scriptable/漢語拼音小卡.js`](scriptable/)，安裝方式與兩版差異見 [`PinyinCard/README.md`](PinyinCard/README.md)。
+4. Scriptable 原版放在 [`scriptable/PinyinCard.js`](scriptable/)，安裝方式與兩版差異見 [`PinyinCard/README.md`](PinyinCard/README.md)。
 
 ## One 技能使用方式
 

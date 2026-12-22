@@ -1,5 +1,5 @@
 // 漢語拼音小卡：內容、配色、設定、換頁狀態與縮放計算（不含畫面，方便測試）。
-// 內容與版面數字沿用 Scriptable 原版（repo 根目錄 scriptable/漢語拼音小卡.js）。
+// 內容與版面數字沿用 Scriptable 原版（repo 根目錄 scriptable/PinyinCard.js）。
 
 // ───────── 內容 ─────────
 

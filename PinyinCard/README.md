@@ -12,7 +12,7 @@
 | 路徑 | 說明 |
 | --- | --- |
 | `PinyinCard/`（這個資料夾） | Scripting 版 |
-| [`scriptable/漢語拼音小卡.js`](../scriptable/漢語拼音小卡.js)（repo 根目錄） | Scriptable 原版（未修改） |
+| [`scriptable/PinyinCard.js`](../scriptable/PinyinCard.js)（repo 根目錄） | Scriptable 原版（未修改） |
 
 Scriptable 原版刻意放在 `PinyinCard/` 外面：Scripting 從遠端來源更新時，資料夾裡有中文檔名的檔案會安裝失敗（「儲存腳本檔案失敗」）。
 
@@ -45,10 +45,10 @@ https://github.com/ptntp/scripting/tree/main/PinyinCard
 
 ### 安裝
 
-在 Scriptable 新增腳本，把 [`scriptable/漢語拼音小卡.js`](../scriptable/漢語拼音小卡.js) 的內容整段貼上，命名為「漢語拼音小卡」。也可以用 Safari 打開原始檔再拷貝：
+在 Scriptable 新增腳本，把 [`scriptable/PinyinCard.js`](../scriptable/PinyinCard.js) 的內容整段貼上，命名為「漢語拼音小卡」。也可以用 Safari 打開原始檔再拷貝：
 
 ```
-https://raw.githubusercontent.com/ptntp/scripting/main/scriptable/%E6%BC%A2%E8%AA%9E%E6%8B%BC%E9%9F%B3%E5%B0%8F%E5%8D%A1.js
+https://raw.githubusercontent.com/ptntp/scripting/main/scriptable/PinyinCard.js
 ```
 
 需要 Scriptable 1.8.3 以上。
