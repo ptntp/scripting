@@ -2,7 +2,7 @@
   "icon": "character.book.closed.fill",
   "color": "#2C575D",
   "name": "Pinyin Card",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "注音／漢語拼音對照小工具：第 1 頁韻母＋結合韻母，第 2 頁聲母＋鍵盤輸入 nv／lv＋拼讀範例。右上角〈 〉換頁，參數填 1 或 2 固定顯示那一頁。適用特大（直）與大尺寸。",
   "localizedNames": {
     "zh": "漢語拼音小卡"

@@ -151,39 +151,39 @@ function Header({ title, page, pinned }: { title: string; page: number; pinned: 
 }
 
 // ───────── 第 1 頁：韻母＋結合韻母 ─────────
+// 頁面內容直接排在同一層 VStack，彈性間距（Spacer）彼此是兄弟元素，
+// 多出來的高度才會平均分給每個間距，和 Scriptable 原版的 flexGap 一樣。
+// 不要把 Spacer 包進另一層 VStack，否則高度會集中到其中一個間距。
 
-function FinalsPage() {
+const compoundStyle = (): CardStyle => ({
+  width: fullWidth(), rowGap: 6, cellW: 64.5, zhSize: 16.5, pySize: 15, padV: 8, padL: 10, padR: 0, color: T.cardAlt,
+})
+
+function finalsItems(): any[] {
   const small: CardStyle = { cellW: 36, zhSize: 16.5, pySize: 15, padV: 7, padL: 10, padR: 0, color: T.cardAlt }
   const half = halfWidth()
-  return (
-    <VStack alignment="leading" spacing={0}>
-      <VGap h={u(10)} />
-      <HStack spacing={u(GAP)}>
-        <Card rows={[FINALS[0]]} o={{ ...small, width: half }} />
-        <Card rows={[FINALS[1]]} o={{ ...small, width: half }} />
-      </HStack>
-      <VGap h={u(6)} />
-      <HStack spacing={u(GAP)}>
-        <Card rows={[FINALS[2]]} o={{ ...small, width: half }} />
-        <Card rows={[FINALS[3]]} o={{ ...small, padR: 4 }} />
-        <Spacer minLength={0} />
-      </HStack>
-
-      <Spacer minLength={u(6)} />
-      <SectionTitle title="結合韻母" notes={[["單獨時", T.solo], ["拼聲母時", T.joined]]} />
-      <VGap h={u(5)} />
-      {COMPOUNDS.map((rows, i) => (
-        <VStack alignment="leading" spacing={0}>
-          {i > 0 ? <Spacer minLength={u(5)} /> : null}
-          <Card
-            rows={rows}
-            o={{ width: fullWidth(), rowGap: 6, cellW: 64.5, zhSize: 16.5, pySize: 15, padV: 8, padL: 10, padR: 0, color: T.cardAlt }}
-          />
-        </VStack>
-      ))}
+  const items: any[] = [
+    <VGap h={u(10)} />,
+    <HStack spacing={u(GAP)}>
+      <Card rows={[FINALS[0]]} o={{ ...small, width: half }} />
+      <Card rows={[FINALS[1]]} o={{ ...small, width: half }} />
+    </HStack>,
+    <VGap h={u(6)} />,
+    <HStack spacing={u(GAP)}>
+      <Card rows={[FINALS[2]]} o={{ ...small, width: half }} />
+      <Card rows={[FINALS[3]]} o={{ ...small, padR: 4 }} />
       <Spacer minLength={0} />
-    </VStack>
-  )
+    </HStack>,
+    <Spacer minLength={u(6)} />,
+    <SectionTitle title="結合韻母" notes={[["單獨時", T.solo], ["拼聲母時", T.joined]]} />,
+    <VGap h={u(5)} />,
+  ]
+  COMPOUNDS.forEach((rows, i) => {
+    if (i > 0) items.push(<Spacer minLength={u(5)} />)
+    items.push(<Card rows={rows} o={compoundStyle()} />)
+  })
+  items.push(<Spacer minLength={0} />)
+  return items
 }
 
 // ───────── 第 2 頁：聲母＋ nv／lv ─────────
@@ -210,42 +210,41 @@ function ExampleRow({ pair }: { pair: [string, string, string][] }) {
   )
 }
 
-function InitialsPage() {
+function initialsItems(): any[] {
   const big: CardStyle = { cellW: 36.5, zhSize: 24, pySize: 21, padV: 12, padL: 11, padR: 0, color: T.card }
   const half = halfWidth()
-  const pairs: Cell[][][] = []
-  for (let i = 0; i < INITIALS.length; i += 2) pairs.push([INITIALS[i], INITIALS[i + 1]])
-  return (
-    <VStack alignment="leading" spacing={0}>
-      <VGap h={u(10)} />
-      <VStack alignment="leading" spacing={u(GAP)}>
-        {pairs.map(([a, b]) => (
-          <HStack spacing={u(GAP)}>
-            <Card rows={[a]} o={{ ...big, width: half }} />
-            <Card rows={[b]} o={{ ...big, width: half }} />
-          </HStack>
-        ))}
-      </VStack>
-
-      <Spacer minLength={u(8)} />
-      <SectionTitle title="鍵盤輸入" notes={[["以 v 代替 ü", T.sub, "regular"]]} />
-      <VGap h={u(5)} />
-      <HStack spacing={0}>
-        <Card rows={[V_KEYS]} o={{ ...big, cellW: 64, padR: 4 }} />
-        <Spacer minLength={0} />
+  const items: any[] = [<VGap h={u(10)} />]
+  for (let i = 0; i < INITIALS.length; i += 2) {
+    if (i > 0) items.push(<VGap h={u(GAP)} />)
+    items.push(
+      <HStack spacing={u(GAP)}>
+        <Card rows={[INITIALS[i]]} o={{ ...big, width: half }} />
+        <Card rows={[INITIALS[i + 1]]} o={{ ...big, width: half }} />
       </HStack>
-
-      {S.showExamples ? <Spacer minLength={u(8)} /> : null}
-      {S.showExamples ? <SectionTitle title="拼讀範例" notes={[]} /> : null}
-      {S.showExamples ? <VGap h={u(3)} /> : null}
-      {S.showExamples ? (
-        <VStack alignment="leading" spacing={u(3)}>
-          {EXAMPLES.map((pair) => <ExampleRow pair={pair} />)}
-        </VStack>
-      ) : null}
+    )
+  }
+  items.push(
+    <Spacer minLength={u(8)} />,
+    <SectionTitle title="鍵盤輸入" notes={[["以 v 代替 ü", T.sub, "regular"]]} />,
+    <VGap h={u(5)} />,
+    <HStack spacing={0}>
+      <Card rows={[V_KEYS]} o={{ ...big, cellW: 64, padR: 4 }} />
       <Spacer minLength={0} />
-    </VStack>
+    </HStack>,
   )
+  if (S.showExamples) {
+    items.push(
+      <Spacer minLength={u(8)} />,
+      <SectionTitle title="拼讀範例" notes={[]} />,
+      <VGap h={u(3)} />,
+    )
+    EXAMPLES.forEach((pair, i) => {
+      if (i > 0) items.push(<VGap h={u(3)} />)
+      items.push(<ExampleRow pair={pair} />)
+    })
+  }
+  items.push(<Spacer minLength={0} />)
+  return items
 }
 
 // ───────── 組裝 ─────────
@@ -266,7 +265,7 @@ function CardView({ page, pinned }: { page: number; pinned: boolean }) {
   const column = (
     <VStack alignment="leading" spacing={0} frame={{ width: fullWidth(), maxHeight: "infinity", alignment: "topLeading" }}>
       <Header title={spec.title} page={page} pinned={pinned} />
-      {page === 1 ? <FinalsPage /> : <InitialsPage />}
+      {page === 1 ? finalsItems() : initialsItems()}
     </VStack>
   )
   const body = (
