@@ -14,6 +14,7 @@
 | [`userscripts/`](userscripts/) | 瀏覽器 userscript（Tampermonkey）：X 追蹤狀態標記，在貼文頭像上標示你是否追蹤對方 |
 | [`IPCheck/`](IPCheck/) | 網路診斷雷達：出口 IP、純淨度、國際／台灣延遲、HTTP/3、串流與 AI 解鎖檢測、Surge 節點與策略，附小／中／大型小工具；另有 IP 詳細檢測頁（多來源位置對照、風險評分、WebRTC 洩漏檢查） |
 | [`AIUsage/`](AIUsage/) | AI Usage（StarYunLee 原作的修改版）：Claude、Codex、Grok 等多帳號 AI 用量，小工具（含多帳號看板）改成 Claude 官方風格的圓圈進度，可在設定切回長條 |
+| [`PinyinCard/`](PinyinCard/) | 漢語拼音小卡：注音／漢語拼音對照小工具（韻母、結合韻母、聲母、nv／lv、拼讀範例），右上角換頁或固定顯示某一頁；另附 Scriptable 原版 |
 
 ## Agent 技能
 
@@ -33,6 +34,7 @@ https://github.com/ptntp/scripting/tree/main/MozeCheck
 https://github.com/ptntp/scripting/tree/main/ControlDCheck
 https://github.com/ptntp/scripting/tree/main/LinkilaShort
 https://github.com/ptntp/scripting/tree/main/AIUsage
+https://github.com/ptntp/scripting/tree/main/PinyinCard
 ```
 
 之後在 GitHub 上修改檔案並 commit，iPhone 會在下次檢查時自動更新（最短每 30 分鐘檢查一次）。
@@ -86,6 +88,13 @@ https://raw.githubusercontent.com/ptntp/scripting/main/IPCheck/surge/ipcheck-rad
 5. 網域：在「分享時可選的網域」勾 2 個以上，分享時會跳選單讓你挑；只勾 1 個就直接用；都不勾就自動選（優先用驗證過的自訂網域）。
 6. 選項：縮短前清理網址（沿用 CleanURL v7 規則並補上 Trackless Links 的參數：先還原 Facebook／Threads 的分享連結，再移除 utm_、fbclid、si 等追蹤參數；`#` 之後的內容會保留）、抓網頁標題當連結標題、分享時詢問自訂短碼。App 頁面也能手動縮短網址，並列出最近 30 筆短網址，點一下拷貝。
 7. 也可以在捷徑裡加入 Scripting 的執行腳本動作並選 Linkila Short，把網址當輸入，短網址會以文字回傳。
+
+## 漢語拼音小卡使用方式
+
+1. 在主畫面加入 Scripting 小工具，選「特大」（直）或「大」尺寸，再選漢語拼音小卡。點右上角的〈 〉換頁。
+2. 小工具的 Parameter 填 `1` 或 `2` 就固定顯示那一頁、不顯示按鈕，可以各放一個疊成智慧型堆疊。
+3. 在 Scripting 打開腳本可以調整配色、拼讀範例、點任何位置換頁、整體大小與字體；設定存在本機，自動更新不會蓋掉。
+4. Scriptable 原版放在 `PinyinCard/scriptable/漢語拼音小卡.js`，安裝方式與兩版差異見 [`PinyinCard/README.md`](PinyinCard/README.md)。
 
 ## One 技能使用方式
 
