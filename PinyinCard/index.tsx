@@ -3,12 +3,14 @@
 // 所以從 GitHub 自動更新腳本時不會被蓋掉。
 import {
   Button,
+  HStack,
   List,
   Navigation,
   NavigationStack,
   Picker,
   Script,
   Section,
+  Spacer,
   Text,
   TextField,
   Toggle,
@@ -16,7 +18,7 @@ import {
   useState,
 } from "scripting"
 import type { Settings } from "./src/pinyin"
-import { DEFAULT_SETTINGS, FONT_SCALES, getSettings, loadPage, savePage, saveSettings } from "./src/pinyin"
+import { DEFAULT_SETTINGS, FONT_SCALES, VERSION, getSettings, loadPage, savePage, saveSettings } from "./src/pinyin"
 
 const THEMES: { value: Settings["theme"]; label: string }[] = [
   { value: "teal", label: "深色青綠" },
@@ -128,6 +130,14 @@ function App() {
 
         <Section>
           <Button title="恢復預設設定" role="destructive" action={resetAll} />
+        </Section>
+
+        <Section footer={<Text>從 GitHub 更新後，這裡的版本號會跟著變。</Text>}>
+          <HStack>
+            <Text>版本</Text>
+            <Spacer />
+            <Text foregroundStyle="secondaryLabel">{VERSION}</Text>
+          </HStack>
         </Section>
       </List>
     </NavigationStack>

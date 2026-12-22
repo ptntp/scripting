@@ -26,6 +26,11 @@ function fromOriginal(startMark, endMark, names) {
   return new Function(`${src.slice(start, end)}\nreturn { ${names.join(", ")} }`)()
 }
 
+test("版本號和 script.json 一致", () => {
+  const meta = JSON.parse(readFileSync(new URL("../PinyinCard/script.json", import.meta.url), "utf8"))
+  assert.equal(card.VERSION, meta.version)
+})
+
 test("內容與 Scriptable 原版一致", () => {
   const orig = fromOriginal("/* ───────── 內容", "/* ───────── 配色", ["FINALS", "COMPOUNDS", "INITIALS", "V_KEYS", "EXAMPLES"])
   assert.deepEqual(card.FINALS, orig.FINALS)

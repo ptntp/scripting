@@ -1,6 +1,9 @@
 // 漢語拼音小卡：內容、配色、設定、換頁狀態與縮放計算（不含畫面，方便測試）。
 // 內容與版面數字沿用 Scriptable 原版（repo 根目錄 scriptable/PinyinCard.js）。
 
+/** 版本號，要和 script.json 的 version 一致（測試會檢查） */
+export const VERSION = "1.0.3"
+
 // ───────── 內容 ─────────
 
 /** 一格：[注音, 拼音] 或 [注音, 單獨時, 拼聲母時] */
