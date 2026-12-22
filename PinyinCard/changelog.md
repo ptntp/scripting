@@ -1,12 +1,16 @@
 # 更新日誌
 
+## 1.0.2 - 2026-12-22
+
+- 修正從遠端來源更新時「儲存腳本檔案失敗」：Scriptable 原版（中文檔名）移到 repo 根目錄的 `scriptable/`，`PinyinCard/` 裡只剩英文檔名的檔案。
+
 ## 1.0.1 - 2026-12-22
 
 - 修正垂直間距和 Scriptable 版不一致：第 1 頁的ㄧ、ㄨ兩張卡片原本幾乎貼在一起，ㄨ、ㄩ之間卻空出一大段，「結合韻母」標題也偏上。改成多出來的高度平均分給每個彈性間距，和原版相同；第 2 頁一併改用同樣的排法。
 
 ## 1.0.0 - 2026-12-22
 
-- 由 Scriptable 版（`scriptable/漢語拼音小卡.js`）改寫成 Scripting 版，內容、配色與版面比例相同。
+- 由 Scriptable 版（repo 根目錄 `scriptable/漢語拼音小卡.js`）改寫成 Scripting 版，內容、配色與版面比例相同。
 - 換頁改用 Scripting 的小工具按鈕（AppIntent），不必再把 When Interacting 設成 Run Script。
 - 原版寫在檔案開頭的設定（配色、拼讀範例、點任何位置換頁、大小、字體）改成在 App 內設定，從 GitHub 自動更新時不會被蓋掉。
 - 縮放改用小工具的實際尺寸（`Widget.displaySize`）計算，不再依螢幕大小估算。

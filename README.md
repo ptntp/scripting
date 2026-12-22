@@ -14,7 +14,8 @@
 | [`userscripts/`](userscripts/) | 瀏覽器 userscript（Tampermonkey）：X 追蹤狀態標記，在貼文頭像上標示你是否追蹤對方 |
 | [`IPCheck/`](IPCheck/) | 網路診斷雷達：出口 IP、純淨度、國際／台灣延遲、HTTP/3、串流與 AI 解鎖檢測、Surge 節點與策略，附小／中／大型小工具；另有 IP 詳細檢測頁（多來源位置對照、風險評分、WebRTC 洩漏檢查） |
 | [`AIUsage/`](AIUsage/) | AI Usage（StarYunLee 原作的修改版）：Claude、Codex、Grok 等多帳號 AI 用量，小工具（含多帳號看板）改成 Claude 官方風格的圓圈進度，可在設定切回長條 |
-| [`PinyinCard/`](PinyinCard/) | 漢語拼音小卡：注音／漢語拼音對照小工具（韻母、結合韻母、聲母、nv／lv、拼讀範例），右上角換頁或固定顯示某一頁；另附 Scriptable 原版 |
+| [`PinyinCard/`](PinyinCard/) | 漢語拼音小卡：注音／漢語拼音對照小工具（韻母、結合韻母、聲母、nv／lv、拼讀範例），右上角換頁或固定顯示某一頁 |
+| [`scriptable/`](scriptable/) | Scriptable 版腳本：漢語拼音小卡的原版 |
 
 ## Agent 技能
 
@@ -94,7 +95,7 @@ https://raw.githubusercontent.com/ptntp/scripting/main/IPCheck/surge/ipcheck-rad
 1. 在主畫面加入 Scripting 小工具，選「特大」（直）或「大」尺寸，再選漢語拼音小卡。點右上角的〈 〉換頁。
 2. 小工具的 Parameter 填 `1` 或 `2` 就固定顯示那一頁、不顯示按鈕，可以各放一個疊成智慧型堆疊。
 3. 在 Scripting 打開腳本可以調整配色、拼讀範例、點任何位置換頁、整體大小與字體；設定存在本機，自動更新不會蓋掉。
-4. Scriptable 原版放在 `PinyinCard/scriptable/漢語拼音小卡.js`，安裝方式與兩版差異見 [`PinyinCard/README.md`](PinyinCard/README.md)。
+4. Scriptable 原版放在 [`scriptable/漢語拼音小卡.js`](scriptable/)，安裝方式與兩版差異見 [`PinyinCard/README.md`](PinyinCard/README.md)。
 
 ## One 技能使用方式
 

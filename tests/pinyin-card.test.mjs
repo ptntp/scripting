@@ -19,7 +19,7 @@ beforeEach(() => {
 
 // 取出 Scriptable 原版某兩個標題之間的常數宣告，回傳指定的常數
 function fromOriginal(startMark, endMark, names) {
-  const src = readFileSync(new URL("../PinyinCard/scriptable/漢語拼音小卡.js", import.meta.url), "utf8")
+  const src = readFileSync(new URL("../scriptable/漢語拼音小卡.js", import.meta.url), "utf8")
   const start = src.indexOf(startMark)
   const end = src.indexOf(endMark, start)
   assert.ok(start >= 0 && end > start, `找不到原版的「${startMark}」區塊`)
