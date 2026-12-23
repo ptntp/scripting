@@ -1,5 +1,5 @@
 // MOZE Check 核心回歸測試（不需安裝套件）
-// 執行：在 repo 根目錄 `node --test tests/`（需 Node 22.18+，原生支援 import .ts）
+// 執行：在 repo 根目錄 `node --test tests/*.mjs`（需 Node 22.18+，原生支援 import .ts）
 // 這裡的 token、uuid 都是假資料。
 import { test, beforeEach, afterEach } from "node:test"
 import assert from "node:assert/strict"

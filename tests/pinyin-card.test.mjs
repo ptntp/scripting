@@ -1,5 +1,5 @@
 // 漢語拼音小卡核心回歸測試（不需安裝套件）
-// 執行：在 repo 根目錄 `node --test tests/`（需 Node 22.18+，原生支援 import .ts）
+// 執行：在 repo 根目錄 `node --test tests/*.mjs`（需 Node 22.18+，原生支援 import .ts）
 // 也檢查 Scripting 版的內容、配色與 Scriptable 原版一致，改其中一邊時另一邊要跟著改。
 import { test, beforeEach } from "node:test"
 import assert from "node:assert/strict"
