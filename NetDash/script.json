@@ -1,0 +1,13 @@
+{
+  "icon": "dot.radiowaves.left.and.right",
+  "color": "#EA5127",
+  "name": "NetDash",
+  "version": "1.0.0",
+  "description": "點陣風格的網路小工具：公網 IP、DNS、延遲波形、VPN 判斷與連線檢查，IP 變更、VPN 中斷或遇到 Wi-Fi 登入頁時通知。支援主畫面小／中／大，中型有兩種版面。",
+  "localizedNames": {
+    "zh": "NetDash"
+  },
+  "localizedDescriptions": {
+    "zh": "點陣風格的網路小工具：公網 IP、DNS、延遲波形、VPN 判斷與連線檢查，IP 變更、VPN 中斷或遇到 Wi-Fi 登入頁時通知。支援主畫面小／中／大，中型有兩種版面。"
+  }
+}

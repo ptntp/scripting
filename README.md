@@ -15,6 +15,7 @@
 | [`IPCheck/`](IPCheck/) | 網路診斷雷達：出口 IP、純淨度、國際／台灣延遲、HTTP/3、串流與 AI 解鎖檢測、Surge 節點與策略，附小／中／大型小工具；另有 IP 詳細檢測頁（多來源位置對照、風險評分、WebRTC 洩漏檢查） |
 | [`AIUsage/`](AIUsage/) | AI Usage（StarYunLee 原作的修改版）：Claude、Codex、Grok 等多帳號 AI 用量，小工具（含多帳號看板）改成 Claude 官方風格的圓圈進度，可在設定切回長條 |
 | [`PinyinCard/`](PinyinCard/) | 漢語拼音小卡：注音／漢語拼音對照小工具（韻母、結合韻母、聲母、nv／lv、拼讀範例），右上角換頁或固定顯示某一頁 |
+| [`NetDash/`](NetDash/) | NetDash：點陣風格的網路小工具，顯示公網 IP、DNS、延遲波形、VPN 判斷與連線檢查，VPN 中斷、IP 變更或遇到 Wi-Fi 登入頁時通知（主畫面小／中／大，中型有兩種版面、三種配色） |
 | [`scriptable/`](scriptable/) | Scriptable 版腳本：漢語拼音小卡的原版 |
 
 ## Agent 技能
@@ -36,6 +37,7 @@ https://github.com/ptntp/scripting/tree/main/ControlDCheck
 https://github.com/ptntp/scripting/tree/main/LinkilaShort
 https://github.com/ptntp/scripting/tree/main/AIUsage
 https://github.com/ptntp/scripting/tree/main/PinyinCard
+https://github.com/ptntp/scripting/tree/main/NetDash
 ```
 
 之後在 GitHub 上修改檔案並 commit，iPhone 會在下次檢查時自動更新（最短每 30 分鐘檢查一次）。
@@ -96,6 +98,17 @@ https://raw.githubusercontent.com/ptntp/scripting/main/IPCheck/surge/ipcheck-rad
 2. 小工具的 Parameter 填 `1` 或 `2` 就固定顯示那一頁、不顯示按鈕，可以各放一個疊成智慧型堆疊。
 3. 在 Scripting 打開腳本可以調整配色、拼讀範例、點任何位置換頁、整體大小與字體；設定存在本機，自動更新不會蓋掉。
 4. Scriptable 原版放在 [`scriptable/PinyinCard.js`](scriptable/)，安裝方式與兩版差異見 [`PinyinCard/README.md`](PinyinCard/README.md)。
+
+## NetDash 使用方式
+
+1. 在主畫面加入 Scripting 的小工具並選 NetDash，有小、中、大三種尺寸。中型有 Dot Deck（詳細資訊）和 Dot Count（大字延遲）兩種版面。
+2. 配色與中型版面在 App 裡設定；小工具參數可以個別指定，例如 `count`、`mono`、`count matrix`，留空就跟隨 App。
+3. 建議在家連 Wi-Fi、關閉 VPN 時，到 App 按「把目前的網路設為基準」。之後出口業者或國家不同時，才能判斷 VPN 是否開啟、DNS 是否洩漏。
+4. VPN 狀態是推測的：看出口業者、是否走 Cloudflare WARP、和家中基準的差異。只開 Surge 但走直連時，出口和平常一樣，會顯示 `DIRECT`。
+5. 狀態：`SAFE` 全部通過、`WARN` 有警告、`RISK` 有項目失敗、`CACHE` 目前連不上而顯示上次資料。檢查代號：`PRT` Wi-Fi 登入頁、`TLS` 加密連線、`DNS` 洩漏、`V6` IPv6 外露、`LAT` 延遲超過 450 ms、`WIF` Wi-Fi 名稱和家裡不同。
+6. 數值：`AVG` 平均延遲、`J` 抖動、`L` 失敗比例、`CHG` 公網 IP 變更次數、`SPD` 上次測速。波形越高越慢，整排紅色是連線失敗。
+7. 想顯示 Wi-Fi 名稱（選用）：在「捷徑」建立 Wi-Fi「加入」的自動化，取得網路名稱後，交給 Scripting 的「執行腳本」並選 NetDash。原版的 JSON 格式也能用。清單裡找不到 NetDash 時，先在 Scripting 編輯器點腳本名稱打開 Intent 設定，勾選 **Text**。沒有輸入時會檢測一次並回傳診斷報告。
+8. 隱私：檢測時會連到 Cloudflare、ipify、IPinfo、ip-api（查 DNS，HTTP）與 Apple 登入頁檢查（HTTP）；記錄只存在本機。
 
 ## One 技能使用方式
 
@@ -166,3 +179,7 @@ One 技能的 API 用法與技能格式參考：
 AI Usage 修改自以下專案（MIT 授權），只加上圓圈進度樣式：
 
 - **AI Usage**：https://github.com/StarYunLee/Scripting（作者 StarYunLee）
+
+NetDash 改寫自以下 Scriptable 腳本，沿用其版面設計、檢查項目與判斷方式，程式碼依 Scripting 重新撰寫：
+
+- **NetDash v3.0.0**：https://github.com/Nagarjun04/NetDash（作者 Nagarjun04，原專案未附授權條款）
